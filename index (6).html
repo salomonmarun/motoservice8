@@ -1,0 +1,1477 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<meta name="theme-color" content="#F97316"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="MotoService"/>
+<title>MotoService Colombia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@400;500;600&display=swap"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#080810;font-family:'DM Sans',sans-serif;color:#E2E8F0;overscroll-behavior:none}
+#root{max-width:430px;margin:0 auto;min-height:100vh}
+::-webkit-scrollbar{width:0}
+textarea{resize:none}
+select option{background:#12121e;color:#e2e8f0}
+input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.4}
+@keyframes up{from{transform:translateY(14px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes tin{from{transform:translateX(110%)}to{transform:translateX(0)}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useRef } = React;
+
+// ─── PALETTE ─────────────────────────────────────────
+const OR="#F97316", GN="#10B981", BL="#60A5FA", YL="#F59E0B", PU="#A855F7", RD="#EF4444";
+const BG="#080810", SF="rgba(255,255,255,0.04)", BD="rgba(255,255,255,0.09)";
+const TX="#F1F5F9", SB="#94A3B8", MT="#475569";
+const SY="'Syne',sans-serif", DM="'DM Sans',sans-serif";
+
+// ─── STYLE HELPERS ───────────────────────────────────
+const card  = (x={}) => ({background:SF,border:`1px solid ${BD}`,borderRadius:14,padding:16,marginBottom:10,...x});
+const btn   = (x={}) => ({background:OR,border:"none",color:"#fff",borderRadius:12,padding:"13px 20px",fontFamily:SY,fontWeight:700,fontSize:15,cursor:"pointer",width:"100%",...x});
+const btnO  = (x={}) => ({background:"rgba(249,115,22,.10)",border:`1px solid rgba(249,115,22,.35)`,color:OR,borderRadius:12,padding:"11px 16px",fontFamily:SY,fontWeight:700,fontSize:14,cursor:"pointer",...x});
+const btnG  = (x={}) => ({background:"rgba(255,255,255,.05)",border:`1px solid ${BD}`,color:SB,borderRadius:10,padding:"8px 14px",fontFamily:DM,fontWeight:600,fontSize:13,cursor:"pointer",...x});
+const inp   = (x={}) => ({width:"100%",background:"rgba(255,255,255,.05)",border:`1px solid ${BD}`,borderRadius:12,padding:"12px 16px",color:TX,fontSize:14,fontFamily:DM,outline:"none",...x});
+const pill  = (bg,cl,x={}) => ({background:bg,color:cl,fontSize:10,padding:"3px 9px",borderRadius:20,fontWeight:700,fontFamily:SY,letterSpacing:.3,whiteSpace:"nowrap",...x});
+
+// ─── DATA ────────────────────────────────────────────
+const BRAND_COLOR = {
+  Honda:"#E40521",Yamaha:"#003087",Bajaj:"#FF8F00",AKT:"#C62828",
+  Auteco:"#B71C1C",Kawasaki:"#1B9942",Suzuki:"#004B9B",Multimarcas:"#475569"
+};
+const SERVICES = [
+  {id:"oil",   name:"Cambio de aceite",     icon:"🛢️",base:45000, mins:45},
+  {id:"brakes",name:"Revisión de frenos",   icon:"🔧",base:60000, mins:60},
+  {id:"chain", name:"Cadena y piñones",     icon:"⛓️",base:35000, mins:30},
+  {id:"carb",  name:"Carburación",          icon:"⚙️",base:80000, mins:90},
+  {id:"elec",  name:"Sistema eléctrico",    icon:"⚡",base:70000, mins:75},
+  {id:"susp",  name:"Suspensión",           icon:"🏍️",base:120000,mins:120},
+  {id:"gen",   name:"Mantenimiento general",icon:"🔩",base:150000,mins:150},
+  {id:"tire",  name:"Cambio de llanta",     icon:"🔄",base:25000, mins:30},
+  {id:"scan",  name:"Diagnóstico escáner",  icon:"💻",base:55000, mins:45},
+  {id:"wash",  name:"Lavado especializado", icon:"✨",base:30000, mins:40},
+];
+const TALLERES = [
+  {id:1,name:"Honda Motos Cúcuta",      brand:"Honda",     city:"Cúcuta",     zone:"Av. Libertadores",address:"Av. Libertadores #10-24",phone:"3157890123",rating:4.7,total:345,cert:"elite",      dist:0.8,svcs:["oil","brakes","chain","carb","elec","susp","gen","scan"],    hours:"Lun-Sáb 8am-6pm",  wait:15,mechs:4,jobs:3},
+  {id:2,name:"Yamaha Meyer Cúcuta",     brand:"Yamaha",    city:"Cúcuta",     zone:"El Centro",       address:"Cra 5 #14-32",           phone:"3168901234",rating:4.8,total:412,cert:"elite",      dist:1.2,svcs:["oil","brakes","chain","carb","elec","gen","scan","tire"],      hours:"Lun-Sáb 8am-6:30pm",wait:20,mechs:6,jobs:5},
+  {id:3,name:"AKT Motos del Oriente",   brand:"AKT",       city:"Cúcuta",     zone:"Quinta Oriental", address:"Cra 7 #9-45",            phone:"3179012345",rating:4.5,total:298,cert:"certificado",dist:1.9,svcs:["oil","brakes","chain","elec","gen","scan"],             hours:"Lun-Sáb 8am-6pm",  wait:10,mechs:3,jobs:2},
+  {id:4,name:"Bajaj Megatienda Cúcuta", brand:"Bajaj",     city:"Cúcuta",     zone:"Caobos",          address:"Av. Gran Colombia #8-17", phone:"3180123456",rating:4.6,total:387,cert:"elite",      dist:2.3,svcs:["oil","brakes","chain","carb","elec","susp","gen","scan","tire"],hours:"Lun-Sáb 7am-7pm",  wait:30,mechs:5,jobs:7},
+  {id:5,name:"Auteco Mobility Cúcuta",  brand:"Auteco",    city:"Cúcuta",     zone:"Atalaya",         address:"Diagonal Santander #5-41",phone:"3191234567",rating:4.6,total:221,cert:"certificado",dist:2.7,svcs:["oil","brakes","gen","scan","tire","wash"],                hours:"Lun-Sáb 8am-6pm",  wait:25,mechs:4,jobs:4},
+  {id:6,name:"Taller Las Américas",     brand:"Multimarcas",city:"Cúcuta",    zone:"Las Américas",    address:"Av. 4 #8-55",            phone:"3102345678",rating:4.4,total:278,cert:"verificado", dist:3.1,svcs:["oil","brakes","chain","elec","gen","tire","wash","scan"],      hours:"Lun-Dom 7am-9pm",  wait:5, mechs:3,jobs:1},
+  {id:7,name:"Yamaha Meyer Bucaramanga",brand:"Yamaha",    city:"Bucaramanga",zone:"Cabecera",        address:"Cll 56 #34-17",          phone:"3113456789",rating:4.8,total:406,cert:"elite",      dist:0.5,svcs:["oil","brakes","chain","carb","elec","susp","gen","scan"],    hours:"Lun-Sáb 8am-6:30pm",wait:15,mechs:5,jobs:4},
+  {id:8,name:"Bajaj Bucaramanga Oficial",brand:"Bajaj",    city:"Bucaramanga",zone:"Cabecera",        address:"Cra 15 #53-24",          phone:"3124567890",rating:4.5,total:198,cert:"certificado",dist:1.1,svcs:["oil","brakes","carb","elec","gen","scan","tire"],             hours:"Lun-Sáb 8am-6pm",  wait:20,mechs:4,jobs:3},
+];
+const INIT_REVIEWS = {
+  1:[
+    {id:"v1",user:"Carlos M.",  stars:5,date:"10 Mar",svc:"Cambio de aceite",     comment:"Excelente servicio, rápidos y honestos. El mecánico explicó todo detalladamente."},
+    {id:"v2",user:"Andrea R.",  stars:5,date:"2 Mar", svc:"Diagnóstico escáner",  comment:"Detectaron el problema en 20 minutos. Muy profesionales."},
+    {id:"v3",user:"Luis T.",    stars:4,date:"18 Feb",svc:"Revisión de frenos",   comment:"Buen trabajo aunque demoraron un poco más de lo prometido."},
+    {id:"v4",user:"María G.",   stars:5,date:"5 Feb", svc:"Mantenimiento general",comment:"La mejor experiencia de servicio que he tenido para mi moto."},
+  ],
+  2:[
+    {id:"v5",user:"Pedro A.",   stars:5,date:"11 Mar",svc:"Carburación",          comment:"Mi FZ quedó como nueva después de la carburación. Siempre confiable."},
+    {id:"v6",user:"Sara V.",    stars:4,date:"8 Mar", svc:"Cambio de aceite",     comment:"Rápido y eficiente. Precio acorde al mercado."},
+    {id:"v7",user:"Juan C.",    stars:5,date:"25 Feb",svc:"Suspensión",           comment:"Increíble diferencia después del ajuste. Vale cada peso."},
+  ],
+  3:[
+    {id:"v8",user:"Diana P.",   stars:4,date:"9 Mar", svc:"Sistema eléctrico",   comment:"Solucionaron el problema que otro taller no pudo. Conocen bien las AKT."},
+    {id:"v9",user:"Tomás H.",   stars:5,date:"1 Mar", svc:"Cambio de aceite",    comment:"Muy buen servicio y rápido. Recomendados para AKT."},
+  ],
+  4:[
+    {id:"v10",user:"Felipe R.", stars:5,date:"12 Mar",svc:"Mantenimiento general",comment:"El mejor taller de Bajaj en Cúcuta. Tienen todos los repuestos originales."},
+    {id:"v11",user:"Valentina S.",stars:4,date:"7 Mar",svc:"Cadena y piñones",   comment:"Buen trabajo, el tiempo de espera fue largo pero la calidad es excelente."},
+  ],
+  5:[
+    {id:"v12",user:"Isabel M.", stars:5,date:"10 Mar",svc:"Cambio de llanta",    comment:"Cambiaron la llanta en 25 minutos. Precio justo y trabajo limpio."},
+    {id:"v13",user:"Roberto C.",stars:4,date:"3 Mar", svc:"Lavado especializado",comment:"El lavado especializado vale la pena. La moto quedó impecable."},
+  ],
+  6:[
+    {id:"v14",user:"Natalia G.",stars:4,date:"11 Mar",svc:"Cambio de aceite",    comment:"Buenos precios para multimarcas. Atienden bien cualquier marca."},
+    {id:"v15",user:"Andrés F.", stars:5,date:"4 Mar", svc:"Sistema eléctrico",   comment:"Excelente para reparaciones eléctricas. Experiencia con todas las marcas."},
+  ],
+  7:[
+    {id:"v16",user:"Claudia R.",stars:5,date:"12 Mar",svc:"Mantenimiento general",comment:"El mejor de Bucaramanga para Yamaha. Mi MT-03 quedó perfecta."},
+    {id:"v17",user:"Hernando V.",stars:5,date:"6 Mar",svc:"Suspensión",          comment:"Trabajo impecable. Se nota la diferencia inmediatamente."},
+  ],
+  8:[
+    {id:"v18",user:"Patricia L.",stars:4,date:"9 Mar",svc:"Carburación",         comment:"Buenos mecánicos especializados en Bajaj. Precio razonable."},
+    {id:"v19",user:"Mauricio D.",stars:5,date:"2 Mar",svc:"Diagnóstico escáner", comment:"Muy eficientes y transparentes. Cero sorpresas en la factura."},
+  ],
+};
+const PARTS = [
+  {id:"p1",name:"Aceite Motul 10W40 4T 1L",  brand:"Motul",   price:28000,sku:"MOT-10W40",  orig:true, stock:48},
+  {id:"p2",name:"Filtro aceite Honda CB190R", brand:"Honda",   price:18000,sku:"HON-OIL",   orig:true, stock:23},
+  {id:"p3",name:"Pastillas freno Yamaha FZ",  brand:"Yamaha",  price:42000,sku:"YAM-BRAKE", orig:true, stock:15},
+  {id:"p4",name:"Kit cadena AKT NKD 125",     brand:"AKT",     price:85000,sku:"AKT-CHN",   orig:true, stock:8},
+  {id:"p5",name:"Bujía NGK CR7HSA",           brand:"NGK",     price:12000,sku:"NGK-CR7",   orig:true, stock:62},
+  {id:"p6",name:"Filtro aire Bajaj NS200",    brand:"Bajaj",   price:24000,sku:"BAJ-AIR",   orig:true, stock:19},
+  {id:"p7",name:"Llanta Pirelli 90/90-18",    brand:"Pirelli", price:145000,sku:"PIR-90",   orig:true, stock:7},
+  {id:"p8",name:"Kit freno trasero genérico", brand:"Centurion",price:15000,sku:"CEN-BRK",  orig:false,stock:34},
+];
+const INIT_HIST = [
+  {id:"h1",tid:1,sid:"oil",   status:"done",date:"15 Feb",km:8500, paid:65000, stars:5,parts:["Aceite Motul 10W40","Filtro aceite Honda"]},
+  {id:"h2",tid:2,sid:"brakes",status:"done",date:"28 Ene",km:7200, paid:102000,stars:4,parts:["Pastillas freno Yamaha FZ"]},
+  {id:"h3",tid:4,sid:"gen",   status:"ok",  date:"8 Mar", km:null, paid:185000,parts:[]},
+];
+const INIT_REQS = [
+  {id:"r1",name:"Carlos Pérez",  moto:"Honda CB190R 2023",  sid:"oil",   date:"5 Mar",time:"10:00",status:"pending",  phone:"3152345678"},
+  {id:"r2",name:"María González",moto:"Yamaha FZ 25 2022",  sid:"brakes",date:"5 Mar",time:"14:00",status:"quoted",   quote:112000,phone:"3163456789"},
+  {id:"r3",name:"Luis Torres",   moto:"Bajaj NS200 2024",   sid:"carb",  date:"6 Mar",time:"09:00",status:"active",   quote:98000, phone:"3174567890"},
+  {id:"r4",name:"Andrés Ruiz",   moto:"AKT NKD 125 2023",   sid:"elec",  date:"6 Mar",time:"11:30",status:"pending",  phone:"3185678901"},
+  {id:"r5",name:"Sandra Mejía",  moto:"Yamaha MT-03 2024",  sid:"gen",   date:"7 Mar",time:"08:00",status:"confirmed",quote:210000,phone:"3196789012"},
+];
+
+// ─── UTILS ───────────────────────────────────────────
+const COP  = n => n ? new Intl.NumberFormat("es-CO",{style:"currency",currency:"COP",maximumFractionDigits:0}).format(n) : "—";
+const getSvc   = id => SERVICES.find(s=>s.id===id) || {name:id,icon:"🔧",base:0,mins:0};
+const getTaller= id => TALLERES.find(t=>t.id===id);
+const certLabel= c => ({elite:{label:"ÉLITE ⭐",bg:"#3B0764",cl:"#E9D5FF"},certificado:{label:"CERT ✓",bg:"#052E16",cl:"#86EFAC"},verificado:{label:"VERIF.",bg:"#172554",cl:"#BFDBFE"}}[c]||{label:"—",bg:SF,cl:MT});
+const stLabel  = s => ({done:{t:"Completado",bg:"#052E16",cl:"#86EFAC",dot:GN},ok:{t:"Confirmado",bg:"#172554",cl:"#BFDBFE",dot:BL},pending:{t:"Pendiente",bg:"#431407",cl:"#FED7AA",dot:YL},quoted:{t:"Cotizado",bg:"#2E1065",cl:"#E9D5FF",dot:PU},active:{t:"En progreso",bg:"#1E3A8A",cl:"#BFDBFE",dot:BL},confirmed:{t:"Confirmado",bg:"#172554",cl:"#BFDBFE",dot:BL},cancelled:{t:"Cancelado",bg:"#3B0000",cl:"#FCA5A5",dot:RD}}[s]||{t:s,bg:SF,cl:MT,dot:MT});
+
+// ─── SHARED UI ───────────────────────────────────────
+function Toast({list}) {
+  return (
+    <div style={{position:"fixed",top:14,right:12,zIndex:999,display:"flex",flexDirection:"column",gap:8,pointerEvents:"none"}}>
+      {list.map(t => (
+        <div key={t.id} style={{background:t.type==="ok"?"#081a0f":t.type==="err"?"#200808":"#0d0d1a",border:`1px solid ${t.type==="ok"?GN:t.type==="err"?RD:OR}`,borderRadius:12,padding:"11px 15px",fontSize:13,color:TX,animation:"tin .3s ease",display:"flex",gap:8,alignItems:"center",maxWidth:270,boxShadow:"0 8px 24px rgba(0,0,0,.5)"}}>
+          <span>{t.type==="ok"?"✅":t.type==="err"?"❌":"ℹ️"}</span>
+          <span>{t.msg}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Hdr({title,back,right}) {
+  return (
+    <div style={{background:"rgba(8,8,16,.96)",backdropFilter:"blur(20px)",borderBottom:`1px solid ${BD}`,padding:"14px 16px",position:"sticky",top:0,zIndex:90,display:"flex",alignItems:"center",gap:12}}>
+      {back && <button onClick={back} style={btnG({padding:"6px 12px",display:"flex",alignItems:"center",gap:5})}>← Volver</button>}
+      <div style={{flex:1,fontFamily:SY,fontWeight:700,fontSize:15,color:TX,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{title}</div>
+      {right}
+    </div>
+  );
+}
+
+function Tabbar({tabs, active, onTab, onLogout}) {
+  return (
+    <div style={{position:"sticky",bottom:0,background:"rgba(8,8,16,.97)",backdropFilter:"blur(20px)",borderTop:`1px solid ${BD}`,display:"flex",padding:"8px 4px 16px",zIndex:100}}>
+      {tabs.map(([id,icon,label]) => (
+        <button key={id} onClick={()=>onTab(id)} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",gap:3,cursor:"pointer",background:"none",border:"none",color:active===id?OR:MT,padding:"5px 4px"}}>
+          <span style={{fontSize:22}}>{icon}</span>
+          <span style={{fontSize:10,fontWeight:700,fontFamily:SY}}>{label}</span>
+        </button>
+      ))}
+      <button onClick={onLogout} style={{flex:.7,display:"flex",flexDirection:"column",alignItems:"center",gap:3,cursor:"pointer",background:"none",border:"none",color:MT,padding:"5px 4px"}}>
+        <span style={{fontSize:20}}>⏻</span>
+        <span style={{fontSize:9,fontWeight:700,fontFamily:SY}}>Salir</span>
+      </button>
+    </div>
+  );
+}
+
+function CertBadge({cert}) {
+  const {label,bg,cl} = certLabel(cert);
+  return <span style={pill(bg,cl)}>{label}</span>;
+}
+
+function StatusBadge({status}) {
+  const {t,bg,cl,dot} = stLabel(status);
+  return (
+    <span style={{...pill(bg,cl),display:"inline-flex",alignItems:"center",gap:4}}>
+      <span style={{width:5,height:5,borderRadius:"50%",background:dot,display:"inline-block"}}/>
+      {t}
+    </span>
+  );
+}
+
+function Stars({n,size=13}) {
+  return (
+    <span>
+      {[1,2,3,4,5].map(i => <span key={i} style={{color:i<=Math.round(n)?YL:"rgba(255,255,255,.12)",fontSize:size}}>★</span>)}
+    </span>
+  );
+}
+
+function PickStars({value,onChange}) {
+  return (
+    <div style={{display:"flex",gap:8,justifyContent:"center"}}>
+      {[1,2,3,4,5].map(i => (
+        <span key={i} onClick={()=>onChange(i)} style={{color:i<=value?YL:"rgba(255,255,255,.15)",fontSize:32,cursor:"pointer",display:"inline-block",transform:i<=value?"scale(1.15)":"scale(1)",transition:"all .15s"}}>★</span>
+      ))}
+    </div>
+  );
+}
+
+function Avatar({name,size=38}) {
+  return (
+    <div style={{width:size,height:size,borderRadius:"50%",background:"linear-gradient(135deg,#F97316,#7C3AED)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:size*.38,fontWeight:700,color:"#fff",flexShrink:0,fontFamily:SY}}>
+      {(name||"?")[0]}
+    </div>
+  );
+}
+
+function Divider() {
+  return <div style={{height:1,background:BD,margin:"12px 0"}}/>;
+}
+
+function Empty({icon,title,sub,action,actionLabel}) {
+  return (
+    <div style={{textAlign:"center",padding:"48px 20px",animation:"fade .3s ease"}}>
+      <div style={{fontSize:44,marginBottom:12,opacity:.4}}>{icon}</div>
+      <div style={{fontFamily:SY,fontWeight:700,fontSize:17,color:TX,marginBottom:6}}>{title}</div>
+      <div style={{fontSize:13,color:SB,marginBottom:action?18:0}}>{sub}</div>
+      {action && <button onClick={action} style={btn({width:"auto",padding:"10px 24px"})}>{actionLabel}</button>}
+    </div>
+  );
+}
+
+function Spin() {
+  return (
+    <div style={{textAlign:"center",padding:"40px 0"}}>
+      <div style={{display:"inline-block",animation:"spin 1s linear infinite",fontSize:26}}>⚙️</div>
+      <div style={{color:SB,fontSize:13,marginTop:10}}>Generando cotización...</div>
+    </div>
+  );
+}
+
+// ─── TALLER CARD ─────────────────────────────────────
+function TallerCard({t, onClick, compact}) {
+  const bc = BRAND_COLOR[t.brand] || MT;
+  return (
+    <div onClick={onClick} style={{...card({cursor:"pointer",paddingLeft:20,position:"relative",overflow:"hidden"})}}>
+      <div style={{position:"absolute",left:0,top:0,bottom:0,width:3,background:bc}}/>
+      <div style={{display:"flex",justifyContent:"space-between",gap:8,alignItems:"flex-start"}}>
+        <div style={{flex:1,minWidth:0}}>
+          <div style={{display:"flex",gap:5,flexWrap:"wrap",marginBottom:7}}>
+            <CertBadge cert={t.cert}/>
+            <span style={pill(bc+"22",bc)}>{t.brand}</span>
+          </div>
+          <div style={{fontFamily:SY,fontWeight:700,fontSize:15,color:TX,marginBottom:3,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{t.name}</div>
+          <div style={{fontSize:12,color:SB}}>📍 {t.zone} · {t.city}</div>
+          {!compact && (
+            <div style={{display:"flex",gap:5,marginTop:8,flexWrap:"wrap"}}>
+              {t.svcs.slice(0,4).map(id => {
+                const s = getSvc(id);
+                return <span key={id} style={{fontSize:11,background:SF,border:`1px solid ${BD}`,borderRadius:6,padding:"2px 7px",color:SB}}>{s.icon} {s.name}</span>;
+              })}
+              {t.svcs.length > 4 && <span style={{fontSize:11,color:MT}}>+{t.svcs.length-4}</span>}
+            </div>
+          )}
+        </div>
+        <div style={{textAlign:"right",flexShrink:0}}>
+          <div style={{color:OR,fontFamily:SY,fontWeight:700,fontSize:14}}>{t.dist}km</div>
+          <Stars n={t.rating}/>
+          <div style={{fontSize:11,color:SB,marginTop:2}}>{t.rating} ({t.total})</div>
+        </div>
+      </div>
+      {!compact && (
+        <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:6,marginTop:12}}>
+          {[[`${t.wait}m`,"Espera",GN],[`${t.mechs}`,"Mecánicos",BL],[`${t.jobs}`,"Activos",YL]].map(([v,l,c]) => (
+            <div key={l} style={{background:SF,borderRadius:10,padding:"8px 6px",textAlign:"center"}}>
+              <div style={{color:c,fontFamily:SY,fontWeight:700,fontSize:14}}>{v}</div>
+              <div style={{fontSize:10,color:SB}}>{l}</div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── REVIEWS SECTION ─────────────────────────────────
+function ReviewsSection({tid, reviews, onAdd, userName}) {
+  const [showForm, setShowForm] = useState(false);
+  const [stars,    setStars   ] = useState(0);
+  const [comment,  setComment ] = useState("");
+  const [svcPick,  setSvcPick ] = useState("");
+
+  const list   = reviews[tid] || [];
+  const taller = getTaller(tid);
+  const avg    = list.length ? (list.reduce((s,r)=>s+r.stars,0)/list.length).toFixed(1) : (taller ? taller.rating : 0);
+  const dist   = [5,4,3,2,1].map(n => ({n, count:list.filter(r=>Math.round(r.stars)===n).length}));
+
+  const submit = () => {
+    if (!stars) return;
+    onAdd(tid, {
+      id: "v"+Date.now(),
+      user: userName || "Tú",
+      stars,
+      date: new Date().toLocaleDateString("es-CO",{day:"numeric",month:"short"}),
+      svc:  svcPick ? getSvc(svcPick).name : "Servicio general",
+      comment,
+    });
+    setShowForm(false);
+    setStars(0);
+    setComment("");
+    setSvcPick("");
+  };
+
+  return (
+    <div>
+      {/* Summary */}
+      <div style={card({background:"rgba(245,158,11,.05)",border:"1px solid rgba(245,158,11,.2)",marginBottom:12})}>
+        <div style={{display:"flex",gap:16,alignItems:"center"}}>
+          <div style={{textAlign:"center"}}>
+            <div style={{fontFamily:SY,fontWeight:800,fontSize:40,color:YL,lineHeight:1}}>{avg}</div>
+            <Stars n={parseFloat(avg)} size={16}/>
+            <div style={{fontSize:11,color:SB,marginTop:4}}>{list.length} reseñas</div>
+          </div>
+          <div style={{flex:1}}>
+            {dist.map(({n,count}) => (
+              <div key={n} style={{display:"flex",alignItems:"center",gap:6,marginBottom:4}}>
+                <span style={{fontSize:11,color:SB,width:8}}>{n}</span>
+                <span style={{fontSize:10,color:YL}}>★</span>
+                <div style={{flex:1,height:5,background:"rgba(255,255,255,.07)",borderRadius:3,overflow:"hidden"}}>
+                  <div style={{height:"100%",width:list.length?`${(count/list.length)*100}%`:"0%",background:YL,borderRadius:3}}/>
+                </div>
+                <span style={{fontSize:11,color:MT,width:14,textAlign:"right"}}>{count}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Write review button */}
+      {!showForm && (
+        <button onClick={()=>setShowForm(true)} style={btnO({width:"100%",marginBottom:12,textAlign:"center"})}>
+          ✍️ Escribir reseña
+        </button>
+      )}
+
+      {/* Form */}
+      {showForm && (
+        <div style={card({border:"1px solid rgba(249,115,22,.3)",marginBottom:12,animation:"up .2s ease"})}>
+          <div style={{fontFamily:SY,fontWeight:700,fontSize:15,color:TX,marginBottom:14}}>Tu reseña</div>
+          <div style={{fontSize:11,color:MT,fontWeight:700,letterSpacing:1,marginBottom:10,textTransform:"uppercase"}}>Calificación *</div>
+          <PickStars value={stars} onChange={setStars}/>
+          <div style={{fontSize:11,color:MT,fontWeight:700,letterSpacing:1,marginTop:14,marginBottom:8,textTransform:"uppercase"}}>Servicio</div>
+          <select value={svcPick} onChange={e=>setSvcPick(e.target.value)} style={inp({marginBottom:12})}>
+            <option value="">Selecciona el servicio...</option>
+            {(taller ? taller.svcs : []).map(id => {
+              const s = getSvc(id);
+              return <option key={id} value={id}>{s.icon} {s.name}</option>;
+            })}
+          </select>
+          <div style={{fontSize:11,color:MT,fontWeight:700,letterSpacing:1,marginBottom:8,textTransform:"uppercase"}}>Comentario</div>
+          <textarea value={comment} onChange={e=>setComment(e.target.value)} placeholder="¿Cómo fue tu experiencia?" style={{...inp(),height:80,marginBottom:14}}/>
+          <div style={{display:"flex",gap:8}}>
+            <button onClick={()=>setShowForm(false)} style={btnG({flex:1})}>Cancelar</button>
+            <button onClick={submit} style={{...btn({flex:2,padding:"11px"}),opacity:stars?1:.4}}>Publicar ⭐</button>
+          </div>
+        </div>
+      )}
+
+      {/* List */}
+      {list.length === 0 && !showForm && (
+        <div style={{textAlign:"center",padding:"20px 0",color:SB,fontSize:13}}>Aún no hay reseñas. ¡Sé el primero!</div>
+      )}
+      {list.map(r => (
+        <div key={r.id} style={card({marginBottom:10})}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:8}}>
+            <div style={{display:"flex",gap:10,alignItems:"center"}}>
+              <Avatar name={r.user} size={32}/>
+              <div>
+                <div style={{fontFamily:SY,fontWeight:700,fontSize:13,color:TX}}>{r.user}</div>
+                <div style={{fontSize:11,color:MT}}>{r.date}</div>
+              </div>
+            </div>
+            <div style={{textAlign:"right"}}>
+              <Stars n={r.stars} size={13}/>
+              {r.svc && <div style={{fontSize:10,color:MT,marginTop:2}}>{r.svc}</div>}
+            </div>
+          </div>
+          {r.comment && <div style={{fontSize:13,color:SB,lineHeight:1.6,fontStyle:"italic"}}>"{r.comment}"</div>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ─── TALLER DETAIL ───────────────────────────────────
+function TallerDetail({t, onBack, onBook, reviews, onAddReview, userName}) {
+  const [sel,  setSel ] = useState(null);
+  const [tab,  setTab ] = useState("svcs");
+  const bc = BRAND_COLOR[t.brand] || MT;
+  return (
+    <div style={{background:BG,minHeight:"100vh",display:"flex",flexDirection:"column",animation:"up .22s ease"}}>
+      <Hdr title={t.name} back={onBack}/>
+      <div style={{flex:1,overflowY:"auto",paddingBottom:100}}>
+        {/* Hero */}
+        <div style={{background:`linear-gradient(160deg,${bc}18,${BG} 70%)`,padding:"20px 16px 24px",borderBottom:`1px solid ${bc}22`}}>
+          <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:10}}>
+            <CertBadge cert={t.cert}/>
+            <span style={pill(bc+"22",bc)}>{t.brand}</span>
+          </div>
+          <div style={{fontFamily:SY,fontWeight:800,fontSize:24,color:TX,marginBottom:6}}>{t.name}</div>
+          <div style={{fontSize:13,color:SB,marginBottom:10}}>📍 {t.address}, {t.city}</div>
+          <div style={{display:"flex",alignItems:"center",gap:8}}>
+            <Stars n={t.rating} size={15}/>
+            <span style={{fontFamily:SY,fontWeight:700,fontSize:14,color:TX}}>{t.rating}</span>
+            <span style={{fontSize:12,color:SB}}>({t.total} reseñas)</span>
+          </div>
+        </div>
+        {/* Stats */}
+        <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8,padding:"16px 16px 0"}}>
+          {[[`${t.wait}m`,"Espera",GN,"⏱️"],[`${t.mechs}`,"Mecánicos",BL,"👨‍🔧"],[`${t.jobs}`,"Activos",YL,"🔧"]].map(([v,l,c,ic]) => (
+            <div key={l} style={card({padding:"12px 8px",textAlign:"center",margin:0})}>
+              <div style={{fontSize:20,marginBottom:4}}>{ic}</div>
+              <div style={{color:c,fontFamily:SY,fontWeight:700,fontSize:16}}>{v}</div>
+              <div style={{fontSize:10,color:SB}}>{l}</div>
+            </div>
+          ))}
+        </div>
+        <div style={{padding:"12px 16px 0"}}>
+          {/* Horario & contacto */}
+          <div style={card()}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+              <div>
+                <div style={{fontSize:11,color:MT,fontWeight:700,letterSpacing:1,marginBottom:4,textTransform:"uppercase"}}>Horario</div>
+                <div style={{fontSize:14,color:TX}}>{t.hours}</div>
+              </div>
+              <div style={{display:"flex",gap:8}}>
+                <a href={`tel:${t.phone}`} style={{...btnG({padding:"8px 12px",textDecoration:"none"})}}>📞</a>
+                <a href={`https://maps.google.com?q=${encodeURIComponent(t.address+", "+t.city)}`} target="_blank" rel="noreferrer" style={{...btnG({padding:"8px 12px",textDecoration:"none"})}}>🗺️</a>
+              </div>
+            </div>
+          </div>
+          {/* Tabs */}
+          <div style={{display:"flex",border:`1px solid ${BD}`,borderRadius:12,overflow:"hidden",marginBottom:16}}>
+            {[["svcs","🔧 Servicios"],["rvs","⭐ Reseñas"]].map(([id,lbl],i) => (
+              <button key={id} onClick={()=>setTab(id)} style={{flex:1,padding:"11px 8px",cursor:"pointer",border:"none",background:tab===id?"rgba(249,115,22,.12)":"transparent",color:tab===id?OR:SB,fontFamily:SY,fontWeight:700,fontSize:13,borderRight:i===0?`1px solid ${BD}`:"none"}}>
+                {lbl}
+              </button>
+            ))}
+          </div>
+          {/* Services grid */}
+          {tab === "svcs" && (
+            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:16}}>
+              {t.svcs.map(id => {
+                const s = getSvc(id);
+                const on = sel === id;
+                return (
+                  <div key={id} onClick={()=>setSel(on?null:id)} style={{background:on?"rgba(249,115,22,.1)":SF,border:on?`1.5px solid ${OR}`:`1px solid ${BD}`,borderRadius:14,padding:"14px 12px",cursor:"pointer",transition:"all .15s"}}>
+                    <div style={{fontSize:22,marginBottom:6}}>{s.icon}</div>
+                    <div style={{fontFamily:SY,fontWeight:700,fontSize:13,color:TX,marginBottom:3}}>{s.name}</div>
+                    <div style={{color:OR,fontSize:13,fontWeight:700}}>{COP(s.base)}</div>
+                    <div style={{fontSize:10,color:SB,marginTop:2}}>{s.mins} min</div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          {/* Reviews */}
+          {tab === "rvs" && (
+            <ReviewsSection tid={t.id} reviews={reviews} onAdd={onAddReview} userName={userName}/>
+          )}
+        </div>
+      </div>
+      {/* Sticky CTA */}
+      {tab === "svcs" && (
+        <div style={{position:"sticky",bottom:0,background:`linear-gradient(transparent,${BG} 40%)`,padding:"16px 16px 20px"}}>
+          <button onClick={()=>sel && onBook(t, sel)} style={{...btn(),opacity:sel?1:.4}}>
+            {sel ? `Reservar: ${getSvc(sel).name} — ${COP(getSvc(sel).base)}` : "Selecciona un servicio"}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── BOOKING SCREEN ──────────────────────────────────
+function BookingScreen({taller, svcId, onBack, onDone, toast}) {
+  const [step,    setStep   ] = useState(1);
+  const [date,    setDate   ] = useState("");
+  const [time,    setTime   ] = useState("");
+  const [notes,   setNotes  ] = useState("");
+  const [pay,     setPay    ] = useState(null);
+  const [quote,   setQuote  ] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [done,    setDone   ] = useState(false);
+  const s = getSvc(svcId);
+
+  const fetchQuote = async () => {
+    setLoading(true);
+    try {
+      const r = await fetch("https://api.anthropic.com/v1/messages", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({
+          model:"claude-sonnet-4-20250514",
+          max_tokens:500,
+          messages:[{role:"user",content:`Cotizador MotoService Colombia. Servicio: "${s.name}" en "${taller.name}". Responde SOLO con JSON sin markdown: {"labor":número,"parts":[{"name":"string","price":número}],"total":número,"time":"Xmin","warranty":"X días","tip":"string"}. Máximo 2 partes. Precios COP 2025.`}]
+        })
+      });
+      const d = await r.json();
+      const txt = (d.content?.[0]?.text || "{}").replace(/```json|```/g,"").trim();
+      setQuote(JSON.parse(txt));
+    } catch(e) {
+      setQuote({labor:s.base, parts:[], total:s.base, time:s.mins+"min", warranty:"30 días", tip:"Cotización estándar"});
+    }
+    setLoading(false);
+  };
+
+  const PAYS = [
+    {id:"cash",  icon:"💵",label:"Efectivo en taller"},
+    {id:"nequi", icon:"📱",label:"Nequi / Daviplata"},
+    {id:"pse",   icon:"🏦",label:"PSE"},
+    {id:"card",  icon:"💳",label:"Tarjeta déb/créd"},
+  ];
+
+  if (done) {
+    return (
+      <div style={{background:BG,minHeight:"100vh",display:"flex",flexDirection:"column",animation:"up .3s ease"}}>
+        <Hdr title="Reserva confirmada"/>
+        <div style={{flex:1,overflowY:"auto",padding:"40px 20px",textAlign:"center"}}>
+          <div style={{fontSize:64,marginBottom:16}}>🎉</div>
+          <div style={{fontFamily:SY,fontWeight:800,fontSize:26,color:GN,marginBottom:8}}>¡Todo listo!</div>
+          <div style={{color:SB,marginBottom:28,lineHeight:1.6,fontSize:14}}>El taller recibirá tu solicitud y te escribirá por WhatsApp en los próximos 15 minutos.</div>
+          <div style={card({background:"rgba(16,185,129,.05)",border:"1px solid rgba(16,185,129,.25)",marginBottom:20,textAlign:"left"})}>
+            {[["Servicio",`${s.icon} ${s.name}`],["Taller",taller.name],["Dirección",taller.address],["Fecha",`${date} · ${time}`],["Total",COP(quote?.total||s.base)],["Pago",PAYS.find(p=>p.id===pay)?.label||"—"],["Garantía",quote?.warranty||"30 días"]].map(([k,v]) => (
+              <div key={k} style={{display:"flex",justifyContent:"space-between",marginBottom:9,gap:12}}>
+                <span style={{fontSize:13,color:SB}}>{k}</span>
+                <span style={{fontSize:13,color:TX,fontWeight:600,textAlign:"right",maxWidth:"55%"}}>{v}</span>
+              </div>
+            ))}
+          </div>
+          <a href={`tel:${taller.phone}`} style={{...btnO({display:"block",textDecoration:"none",textAlign:"center",marginBottom:10})}}>📞 Llamar al taller</a>
+          <button onClick={onBack} style={btnG({width:"100%"})}>← Volver al inicio</button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{background:BG,minHeight:"100vh",display:"flex",flexDirection:"column",animation:"up .22s ease"}}>
+      <Hdr title="Reservar servicio" back={()=>step>1?setStep(step-1):onBack()} right={<span style={pill("rgba(249,115,22,.12)",OR)}>{step}/3</span>}/>
+      {/* Progress */}
+      <div style={{display:"flex",gap:4,padding:"12px 16px",background:"rgba(8,8,16,.95)",borderBottom:`1px solid ${BD}`}}>
+        {["Fecha y hora","Cotización IA","Confirmar"].map((l,i) => (
+          <div key={l} style={{flex:1}}>
+            <div style={{height:3,borderRadius:2,background:step>i+1?GN:step===i+1?OR:BD,marginBottom:5,transition:"background .3s"}}/>
+            <div style={{fontSize:10,color:step===i+1?OR:step>i+1?GN:MT,fontWeight:step===i+1?700:400}}>{l}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{flex:1,overflowY:"auto",padding:16,paddingBottom:32}}>
+        {/* Summary card */}
+        <div style={card({display:"flex",gap:14,alignItems:"center",marginBottom:20,background:"rgba(249,115,22,.05)",border:"1px solid rgba(249,115,22,.25)"})}>
+          <span style={{fontSize:30}}>{s.icon}</span>
+          <div style={{flex:1}}>
+            <div style={{fontFamily:SY,fontWeight:700,fontSize:16,color:TX,marginBottom:2}}>{s.name}</div>
+            <div style={{fontSize:12,color:SB}}>📍 {taller.name}</div>
+          </div>
+          <div style={{color:OR,fontFamily:SY,fontWeight:700,fontSize:16}}>{COP(s.base)}</div>
+        </div>
+
+        {/* Step 1 */}
+        {step === 1 && (
+          <div style={{animation:"fade .2s ease"}}>
+            <div style={{fontSize:11,color:MT,fontWeight:700,letterSpacing:1,textTransform:"uppercase",marginBottom:8}}>Fecha preferida</div>
+            <input type="date" value={date} onChange={e=>setDate(e.target.value)} style={{...inp(),marginBottom:16}} min={new Date().toISOString().split("T")[0]}/>
+            <div style={{fontSize:11,color:MT,fontWeight:700,letterSpacing:1,textTransform:"uppercase",marginBottom:8}}>Hora</div>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:8,marginBottom:16}}>
+              {["8:00","9:00","10:00","11:00","14:00","15:00","16:00","17:00"].map(h => (
+                <button key={h} onClick={()=>setTime(h)} style={{background:time===h?"rgba(249,115,22,.15)":SF,border:time===h?`1.5px solid ${OR}`:`1px solid ${BD}`,color:time===h?OR:SB,borderRadius:10,padding:"10px 4px",cursor:"pointer",fontWeight:700,fontSize:13,fontFamily:SY,transition:"all .15s"}}>{h}</button>
+              ))}
+            </div>
+            <div style={{fontSize:11,color:MT,fontWeight:700,letterSpacing:1,textTransform:"uppercase",marginBottom:8}}>Descripción del problema (opcional)</div>
+            <textarea value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Describe los síntomas o fallas de tu moto..." style={{...inp(),height:90,marginBottom:20}}/>
+            <button onClick={()=>{if(date&&time){setStep(2);fetchQuote();}}} style={{...btn(),opacity:date&&time?1:.4}}>Continuar → Obtener cotización</button>
+          </div>
+        )}
+
+        {/* Step 2 */}
+        {step === 2 && (
+          <div style={{animation:"fade .2s ease"}}>
+            <div style={{background:"rgba(139,92,246,.08)",border:"1px solid rgba(139,92,246,.25)",borderRadius:14,padding:14,marginBottom:16,textAlign:"center"}}>
+              <div style={{color:"#C4B5FD",fontWeight:700,fontSize:13,marginBottom:3}}>🤖 Cotización inteligente</div>
+              <div style={{fontSize:11,color:SB}}>Generada por IA · Precios mercado COP 2025</div>
+            </div>
+            {loading ? <Spin/> : quote && (
+              <div style={{animation:"fade .3s ease"}}>
+                <div style={card()}>
+                  <div style={{display:"flex",justifyContent:"space-between",marginBottom:12}}>
+                    <span style={{fontSize:14,color:SB}}>Mano de obra</span>
+                    <span style={{fontSize:14,color:TX,fontWeight:700}}>{COP(quote.labor)}</span>
+                  </div>
+                  {(quote.parts||[]).map((p,i) => (
+                    <div key={i} style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:12}}>
+                      <div style={{flex:1,marginRight:10}}>
+                        <div style={{fontSize:13,color:SB}}>🔩 {p.name}</div>
+                        <span style={{fontSize:9,background:"rgba(16,185,129,.12)",color:GN,padding:"2px 7px",borderRadius:8,fontWeight:700,marginTop:4,display:"inline-block"}}>ORIGINAL</span>
+                      </div>
+                      <span style={{fontSize:14,color:TX,fontWeight:700}}>{COP(p.price)}</span>
+                    </div>
+                  ))}
+                  <Divider/>
+                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+                    <span style={{fontFamily:SY,fontWeight:700,fontSize:15,color:TX}}>Total estimado</span>
+                    <span style={{color:OR,fontFamily:SY,fontWeight:800,fontSize:22}}>{COP(quote.total)}</span>
+                  </div>
+                </div>
+                <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:12}}>
+                  {[[quote.time,"Tiempo est.",BL],[`✓ ${quote.warranty}`,"Garantía",GN]].map(([v,l,c]) => (
+                    <div key={l} style={card({textAlign:"center",padding:"12px 8px",margin:0})}>
+                      <div style={{color:c,fontWeight:700,fontSize:14}}>{v}</div>
+                      <div style={{fontSize:11,color:SB}}>{l}</div>
+                    </div>
+                  ))}
+                </div>
+                {quote.tip && <div style={card({fontStyle:"italic",fontSize:13,color:SB,marginBottom:16})}>💡 {quote.tip}</div>}
+                <div style={{display:"flex",gap:10}}>
+                  <button onClick={()=>setStep(1)} style={btnO({flex:1})}>← Cambiar</button>
+                  <button onClick={()=>setStep(3)} style={btn({flex:2})}>Aceptar →</button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Step 3 */}
+        {step === 3 && (
+          <div style={{animation:"fade .2s ease"}}>
+            <div style={card({background:"rgba(16,185,129,.05)",border:"1px solid rgba(16,185,129,.2)",marginBottom:20})}>
+              <div style={{color:GN,fontWeight:700,fontSize:13,marginBottom:12}}>✅ Resumen</div>
+              {[["Servicio",`${s.icon} ${s.name}`],["Taller",taller.name],["Fecha",`${date} · ${time}`],["Total",COP(quote?.total||s.base)],["Garantía",quote?.warranty||"30 días"]].map(([k,v]) => (
+                <div key={k} style={{display:"flex",justifyContent:"space-between",marginBottom:8}}>
+                  <span style={{fontSize:13,color:SB}}>{k}</span>
+                  <span style={{fontSize:13,color:TX,fontWeight:600,textAlign:"right",maxWidth:"55%"}}>{v}</span>
+                </div>
+              ))}
+            </div>
+            <div style={{fontSize:11,color:MT,fontWeight:700,letterSpacing:1,textTransform:"uppercase",marginBottom:10}}>Método de pago *</div>
+            {PAYS.map(p => (
+              <div key={p.id} onClick={()=>setPay(p.id)} style={{display:"flex",alignItems:"center",gap:14,padding:"14px 16px",background:pay===p.id?"rgba(249,115,22,.1)":SF,border:pay===p.id?`1.5px solid ${OR}`:`1px solid ${BD}`,borderRadius:12,marginBottom:8,cursor:"pointer",transition:"all .15s"}}>
+                <span style={{fontSize:20}}>{p.icon}</span>
+                <span style={{fontSize:14,color:TX,flex:1}}>{p.label}</span>
+                <div style={{width:18,height:18,borderRadius:"50%",border:pay===p.id?`5px solid ${OR}`:`2px solid ${BD}`,transition:"border .15s"}}/>
+              </div>
+            ))}
+            {!pay && <div style={{fontSize:12,color:YL,textAlign:"center",marginBottom:10,marginTop:6}}>⚠️ Selecciona un método de pago</div>}
+            <button onClick={()=>{if(!pay){toast("Selecciona un método de pago","err");return;}onDone({tid:taller.id,sid:svcId,date,time,status:"ok",paid:quote?.total||s.base});setDone(true);}} style={{...btn(),opacity:pay?1:.4,marginTop:6}}>
+              🎯 Confirmar reserva
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─── HOME SCREEN ─────────────────────────────────────
+function HomeScreen({user, moto, bookings, navigate}) {
+  const next = bookings.find(b=>b.status==="ok"||b.status==="confirmed");
+  return (
+    <div style={{flex:1,overflowY:"auto",paddingBottom:80}}>
+      <div style={{background:"linear-gradient(160deg,#0d0d1f,#14122a)",padding:"24px 20px 28px",position:"relative",overflow:"hidden"}}>
+        <div style={{position:"absolute",top:-40,right:-40,width:160,height:160,borderRadius:"50%",background:"radial-gradient(circle,rgba(249,115,22,.1),transparent 70%)",pointerEvents:"none"}}/>
+        <div style={{fontSize:11,color:SB,letterSpacing:2,textTransform:"uppercase",marginBottom:6}}>Buenos días 👋</div>
+        <div style={{fontFamily:SY,fontWeight:800,fontSize:30,color:TX,marginBottom:16}}>{(user.name||"").split(" ")[0]}</div>
+        {moto ? (
+          <div style={{background:"rgba(255,255,255,.07)",border:`1px solid rgba(255,255,255,.12)`,borderRadius:16,padding:"14px 18px",display:"flex",alignItems:"center",gap:14}}>
+            <span style={{fontSize:34}}>🏍️</span>
+            <div style={{flex:1}}>
+              <div style={{fontFamily:SY,fontWeight:700,fontSize:16,color:TX,marginBottom:2}}>{moto.brand} {moto.model}</div>
+              <div style={{fontSize:12,color:SB}}>{moto.year} · {moto.plate} · {(moto.km||0).toLocaleString()} km</div>
+            </div>
+            <button onClick={()=>navigate("moto")} style={{background:"rgba(249,115,22,.15)",border:`1px solid rgba(249,115,22,.35)`,borderRadius:8,padding:"6px 12px",color:OR,cursor:"pointer",fontSize:12,fontWeight:700,fontFamily:SY}}>Ver →</button>
+          </div>
+        ) : (
+          <button onClick={()=>navigate("moto")} style={btnO({width:"100%"})}>+ Registrar mi moto</button>
+        )}
+      </div>
+      <div style={{padding:"16px 16px 0"}}>
+        {next && (
+          <div onClick={()=>navigate("booking_detail",{bk:next})} style={{background:"rgba(249,115,22,.07)",border:"1px solid rgba(249,115,22,.3)",borderRadius:14,padding:16,marginBottom:16,cursor:"pointer",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+            <div>
+              <div style={{fontSize:11,color:OR,fontWeight:700,letterSpacing:1,marginBottom:4}}>📅 PRÓXIMO SERVICIO</div>
+              <div style={{fontFamily:SY,fontWeight:700,fontSize:15,color:TX,marginBottom:2}}>{getSvc(next.sid).icon} {getSvc(next.sid).name}</div>
+              <div style={{fontSize:12,color:SB}}>{getTaller(next.tid)?.name} · {next.date}</div>
+            </div>
+            <div style={{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:6}}>
+              <StatusBadge status={next.status}/>
+              <span style={{fontSize:11,color:OR}}>Ver →</span>
+            </div>
+          </div>
+        )}
+        <div style={{fontSize:11,color:MT,fontWeight:700,letterSpacing:1,textTransform:"uppercase",marginBottom:12}}>Acciones rápidas</div>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:20}}>
+          {[{ic:"🔍",lb:"Buscar taller",  sub:"Encuentra el mejor",to:"search",c:OR},{ic:"📋",lb:"Mi historial",  sub:"Servicios pasados",to:"history",c:PU},{ic:"🏍️",lb:"Mi moto",       sub:"Hoja de vida",    to:"moto",  c:GN},{ic:"⭐",lb:"Reseñas",       sub:"Califica talleres", to:"history",c:YL}].map(a => (
+            <div key={a.lb} onClick={()=>navigate(a.to)} style={{...card({cursor:"pointer",padding:"14px",position:"relative",overflow:"hidden",margin:0})}}>
+              <div style={{position:"absolute",top:-8,right:-8,width:44,height:44,borderRadius:"50%",background:a.c+"15"}}/>
+              <div style={{fontSize:24,marginBottom:8}}>{a.ic}</div>
+              <div style={{fontFamily:SY,fontWeight:700,fontSize:14,color:TX,marginBottom:2}}>{a.lb}</div>
+              <div style={{fontSize:11,color:SB}}>{a.sub}</div>
+            </div>
+          ))}
+        </div>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
+          <div style={{fontSize:11,color:MT,fontWeight:700,letterSpacing:1,textTransform:"uppercase"}}>Talleres cercanos</div>
+          <button onClick={()=>navigate("search")} style={{color:OR,fontSize:12,background:"none",border:"none",cursor:"pointer",fontWeight:600}}>Ver todos →</button>
+        </div>
+        {TALLERES.slice(0,3).map(t => <TallerCard key={t.id} t={t} compact onClick={()=>navigate("taller",{t})}/>)}
+      </div>
+    </div>
+  );
+}
+
+// ─── SEARCH SCREEN ───────────────────────────────────
+function SearchScreen({onSelect}) {
+  const [q,     setQ    ] = useState("");
+  const [brand, setBrand] = useState("Todas");
+  const [srt,   setSrt  ] = useState("dist");
+  const filtered = TALLERES
+    .filter(t => brand==="Todas" || t.brand===brand)
+    .filter(t => !q || t.name.toLowerCase().includes(q.toLowerCase()) || t.city.toLowerCase().includes(q.toLowerCase()))
+    .sort((a,b) => srt==="dist" ? a.dist-b.dist : srt==="rate" ? b.rating-a.rating : b.total-a.total);
+  return (
+    <div style={{flex:1,display:"flex",flexDirection:"column",overflowY:"auto",paddingBottom:80}}>
+      <Hdr title="🔍 Buscar Taller"/>
+      <div style={{padding:"12px 16px",background:"rgba(8,8,16,.95)",borderBottom:`1px solid ${BD}`,position:"sticky",top:57,zIndex:80}}>
+        <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Nombre, ciudad, zona..." style={{...inp(),marginBottom:8}}/>
+        <div style={{display:"flex",gap:6,overflowX:"auto",paddingBottom:5}}>
+          {["Todas",...Object.keys(BRAND_COLOR)].map(b => {
+            const bc = BRAND_COLOR[b]||OR; const on = brand===b;
+            return <button key={b} onClick={()=>setBrand(b)} style={{background:on?bc+"22":SF,border:on?`1px solid ${bc}`:`1px solid ${BD}`,color:on?bc:SB,borderRadius:8,padding:"4px 12px",cursor:"pointer",fontSize:11,fontWeight:700,fontFamily:SY,whiteSpace:"nowrap",flexShrink:0}}>{b}</button>;
+          })}
+        </div>
+      </div>
+      <div style={{padding:"8px 16px 4px",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+        <span style={{fontSize:12,color:SB}}><span style={{color:OR,fontWeight:700}}>{filtered.length}</span> talleres</span>
+        <div style={{display:"flex",gap:4}}>
+          {[["dist","📍"],["rate","⭐"],["total","💬"]].map(([v,l]) => (
+            <button key={v} onClick={()=>setSrt(v)} style={{padding:"3px 10px",cursor:"pointer",borderRadius:8,fontSize:11,fontWeight:700,fontFamily:SY,background:srt===v?"rgba(249,115,22,.12)":"transparent",border:srt===v?`1px solid rgba(249,115,22,.3)`:`1px solid transparent`,color:srt===v?OR:SB}}>{l}</button>
+          ))}
+        </div>
+      </div>
+      <div style={{padding:"0 16px",flex:1}}>
+        {filtered.length === 0 ? <Empty icon="🔍" title="Sin resultados" sub="Intenta con otros filtros"/> :
+          filtered.map(t => <TallerCard key={t.id} t={t} onClick={()=>onSelect(t)}/>)
+        }
+      </div>
+    </div>
+  );
+}
+
+// ─── BOOKING DETAIL ──────────────────────────────────
+function BookingDetail({bk, onBack, onRate}) {
+  const t = getTaller(bk.tid);
+  const s = getSvc(bk.sid);
+  return (
+    <div style={{background:BG,minHeight:"100vh",display:"flex",flexDirection:"column",animation:"up .22s ease"}}>
+      <Hdr title="Detalle del servicio" back={onBack}/>
+      <div style={{flex:1,overflowY:"auto",padding:16,paddingBottom:32}}>
+        <div style={card()}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:14}}>
+            <div>
+              <div style={{fontFamily:SY,fontWeight:800,fontSize:20,color:TX,marginBottom:6}}>{s.icon} {s.name}</div>
+              <StatusBadge status={bk.status}/>
+            </div>
+            {bk.paid && <div style={{color:OR,fontFamily:SY,fontWeight:800,fontSize:22}}>{COP(bk.paid)}</div>}
+          </div>
+          <Divider/>
+          {[["🏪 Taller",t?.name],["📅 Fecha",bk.date],bk.km&&["🏍️ Km",`${bk.km.toLocaleString()} km`],t?.address&&["📍 Dirección",t.address]].filter(Boolean).map(([k,v]) => (
+            <div key={k} style={{display:"flex",justifyContent:"space-between",marginBottom:10}}>
+              <span style={{fontSize:13,color:SB}}>{k}</span>
+              <span style={{fontSize:13,color:TX,textAlign:"right",maxWidth:"60%"}}>{v}</span>
+            </div>
+          ))}
+          {(bk.parts||[]).length > 0 && (
+            <>
+              <Divider/>
+              <div style={{fontSize:11,color:MT,fontWeight:700,letterSpacing:1,marginBottom:8,textTransform:"uppercase"}}>Repuestos usados</div>
+              {bk.parts.map((p,i) => <div key={i} style={{fontSize:13,color:SB,marginBottom:5}}>✓ {p}</div>)}
+            </>
+          )}
+        </div>
+        {bk.status === "done" && (
+          <div style={card()}>
+            <div style={{fontSize:11,color:MT,fontWeight:700,letterSpacing:1,marginBottom:8,textTransform:"uppercase"}}>Tu calificación</div>
+            {bk.stars ? <Stars n={bk.stars} size={22}/> : <button onClick={()=>onRate&&onRate(bk)} style={btn()}>Calificar este servicio ⭐</button>}
+          </div>
+        )}
+        <a href={`tel:${t?.phone}`} style={{...btnO({display:"block",textDecoration:"none",textAlign:"center",marginBottom:10})}}>📞 Contactar al taller</a>
+        <a href={`https://maps.google.com?q=${encodeURIComponent((t?.address||"")+" "+(t?.city||""))}`} target="_blank" rel="noreferrer" style={{...btnG({display:"block",textDecoration:"none",textAlign:"center",width:"100%"})}}>🗺️ Cómo llegar</a>
+      </div>
+    </div>
+  );
+}
+
+// ─── RATING MODAL ────────────────────────────────────
+function RatingModal({bk, onSubmit, onClose}) {
+  const [stars,   setStars  ] = useState(0);
+  const [comment, setComment] = useState("");
+  return (
+    <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.82)",zIndex:200,display:"flex",alignItems:"flex-end",justifyContent:"center"}} onClick={onClose}>
+      <div onClick={e=>e.stopPropagation()} style={{background:"#12121e",border:`1px solid ${BD}`,borderRadius:"24px 24px 0 0",padding:28,width:"100%",maxWidth:430,animation:"up .3s ease"}}>
+        <div style={{width:40,height:4,background:BD,borderRadius:4,margin:"0 auto 24px"}}/>
+        <div style={{fontFamily:SY,fontWeight:700,fontSize:20,color:TX,marginBottom:4}}>¿Cómo estuvo el servicio?</div>
+        <div style={{fontSize:13,color:SB,marginBottom:20}}>{getSvc(bk.sid).icon} {getSvc(bk.sid).name} en {getTaller(bk.tid)?.name}</div>
+        <PickStars value={stars} onChange={setStars}/>
+        <div style={{fontSize:11,color:MT,fontWeight:700,letterSpacing:1,textTransform:"uppercase",marginTop:20,marginBottom:8}}>Comentario (opcional)</div>
+        <textarea value={comment} onChange={e=>setComment(e.target.value)} placeholder="¿Qué fue bien? ¿Algo a mejorar?" style={{...inp(),height:80,marginBottom:20}}/>
+        <button onClick={()=>stars&&onSubmit(stars,comment)} style={{...btn(),opacity:stars?1:.4}}>Publicar calificación ⭐</button>
+      </div>
+    </div>
+  );
+}
+
+// ─── MOTO SCREEN ─────────────────────────────────────
+function MotoScreen({moto, setMoto, goSearch, history}) {
+  const [editing, setEditing] = useState(!moto);
+  const [form,    setForm   ] = useState(moto||{brand:"Honda",model:"",year:"2024",plate:"",km:"",color:""});
+  const setF = (k,v) => setForm(f=>({...f,[k]:v}));
+
+  if (editing) {
+    return (
+      <div style={{background:BG,minHeight:"100vh",display:"flex",flexDirection:"column"}}>
+        <Hdr title={moto?"Editar moto":"Mi Moto"} back={moto?()=>setEditing(false):null}/>
+        <div style={{flex:1,overflowY:"auto",padding:16,paddingBottom:32}}>
+          {!moto && (
+            <div style={{textAlign:"center",padding:"16px 0 24px"}}>
+              <div style={{fontSize:48,marginBottom:8}}>🏍️</div>
+              <div style={{fontFamily:SY,fontWeight:700,fontSize:18,color:TX,marginBottom:4}}>Registra tu moto</div>
+              <div style={{fontSize:13,color:SB}}>Lleva el historial completo de mantenimiento</div>
+            </div>
+          )}
+          {[["Marca","brand","sel"],["Modelo","model","txt","Ej: CB190R, FZ 25, NS200"],["Año","year","num","2024"],["Placa","plate","txt","ABC123"],["Kilometraje actual","km","num","8500"],["Color (opcional)","color","txt","Rojo Metálico"]].map(([l,k,t2,ph]) => (
+            <div key={k} style={{marginBottom:14}}>
+              <div style={{fontSize:11,color:MT,fontWeight:700,letterSpacing:1,textTransform:"uppercase",marginBottom:8}}>{l}</div>
+              {t2==="sel" ? (
+                <select value={form[k]||""} onChange={e=>setF(k,e.target.value)} style={inp()}>
+                  {Object.keys(BRAND_COLOR).map(b=><option key={b} value={b}>{b}</option>)}
+                </select>
+              ) : (
+                <input type={t2==="num"?"number":"text"} value={form[k]||""} onChange={e=>setF(k,e.target.value)} placeholder={ph} style={inp()}/>
+              )}
+            </div>
+          ))}
+          <button onClick={()=>{if(form.brand&&form.model&&form.plate){setMoto({...form,km:parseInt(form.km)||0,nextSvc:(parseInt(form.km)||0)+3000});}}} style={{...btn({marginTop:8}),opacity:form.plate&&form.model?1:.4}}>Guardar moto</button>
+        </div>
+      </div>
+    );
+  }
+
+  const done     = (history||[]).filter(b=>b.status==="done");
+  const progress = Math.min(((moto.km%3000)/3000)*100,100);
+  const bc       = BRAND_COLOR[moto.brand]||OR;
+  const nextSvc  = moto.nextSvc||moto.km+3000;
+  return (
+    <div style={{flex:1,overflowY:"auto",paddingBottom:80}}>
+      <Hdr title="🏍️ Mi Moto" right={<button onClick={()=>setEditing(true)} style={btnG({padding:"6px 12px"})}>Editar</button>}/>
+      <div style={{padding:"16px 16px 0"}}>
+        <div style={{background:`linear-gradient(135deg,${bc}20,rgba(8,8,16,.95))`,border:`1px solid ${bc}28`,borderRadius:18,padding:22,marginBottom:16,position:"relative",overflow:"hidden"}}>
+          <div style={{position:"absolute",right:-15,top:-15,fontSize:80,opacity:.06}}>🏍️</div>
+          <span style={pill(bc+"22",bc)}>{moto.brand}</span>
+          <div style={{fontFamily:SY,fontWeight:800,fontSize:26,color:TX,marginTop:10,marginBottom:4}}>{moto.brand} {moto.model}</div>
+          <div style={{fontSize:13,color:SB,marginBottom:14}}>Año {moto.year} · {moto.plate}{moto.color&&` · ${moto.color}`}</div>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8}}>
+            {[[(moto.km||0).toLocaleString()+"km","Odómetro",OR],[done.length+" svcs","Historial",PU],["30 días","Garantía",GN]].map(([v,l,c]) => (
+              <div key={l} style={{background:"rgba(0,0,0,.35)",borderRadius:10,padding:"10px 8px",textAlign:"center"}}>
+                <div style={{color:c,fontFamily:SY,fontWeight:700,fontSize:12}}>{v}</div>
+                <div style={{fontSize:10,color:SB,marginTop:2}}>{l}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div style={card({marginBottom:16})}>
+          <div style={{display:"flex",justifyContent:"space-between",marginBottom:10}}>
+            <div style={{color:OR,fontFamily:SY,fontWeight:700,fontSize:13}}>🔔 Próximo mantenimiento</div>
+            <div style={{color:OR,fontWeight:700,fontSize:13}}>{nextSvc.toLocaleString()} km</div>
+          </div>
+          <div style={{background:"rgba(255,255,255,.07)",borderRadius:6,height:8,overflow:"hidden",marginBottom:8}}>
+            <div style={{height:"100%",width:progress+"%",background:`linear-gradient(90deg,${GN},${progress>75?OR:GN})`,borderRadius:6,transition:"width .6s ease"}}/>
+          </div>
+          <div style={{display:"flex",justifyContent:"space-between"}}>
+            <span style={{fontSize:11,color:SB}}>Actual: {(moto.km||0).toLocaleString()} km</span>
+            <span style={{fontSize:11,color:SB}}>Faltan: {(nextSvc-(moto.km||0)).toLocaleString()} km</span>
+          </div>
+          {progress > 75 && <button onClick={goSearch} style={btn({marginTop:14})}>🔧 Agendar mantenimiento</button>}
+        </div>
+        <div style={{fontSize:11,color:MT,fontWeight:700,letterSpacing:1,textTransform:"uppercase",marginBottom:12}}>Hoja de vida</div>
+        {done.length === 0 ? <Empty icon="📋" title="Sin historial" sub="Tus servicios completados aparecerán aquí"/> :
+          done.map(b => (
+            <div key={b.id} style={card({display:"flex",justifyContent:"space-between",alignItems:"center"})}>
+              <div>
+                <div style={{fontFamily:SY,fontWeight:700,fontSize:14,color:TX,marginBottom:2}}>{getSvc(b.sid).icon} {getSvc(b.sid).name}</div>
+                <div style={{fontSize:12,color:SB}}>{getTaller(b.tid)?.name} · {b.date}</div>
+              </div>
+              <div style={{textAlign:"right"}}>
+                {b.paid && <div style={{color:OR,fontWeight:700,fontSize:14}}>{COP(b.paid)}</div>}
+                {b.stars && <Stars n={b.stars}/>}
+              </div>
+            </div>
+          ))
+        }
+        <button onClick={goSearch} style={btn({marginTop:8})}>🔧 Agendar nuevo servicio</button>
+      </div>
+    </div>
+  );
+}
+
+// ─── HISTORY SCREEN ──────────────────────────────────
+function HistoryScreen({history, onView, onRate}) {
+  const [f, setF] = useState("all");
+  const list  = f==="all" ? history : history.filter(b=>b.status===f);
+  const total = history.filter(b=>b.status==="done").reduce((s,b)=>s+(b.paid||0),0);
+  return (
+    <div style={{flex:1,overflowY:"auto",paddingBottom:80}}>
+      <Hdr title="📋 Historial"/>
+      <div style={{padding:"12px 16px 0"}}>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:14}}>
+          {[[history.filter(b=>b.status==="done").length,"Completados",GN],[COP(total),"Total invertido",OR]].map(([v,l,c]) => (
+            <div key={l} style={card({textAlign:"center",padding:"14px 12px",margin:0})}>
+              <div style={{color:c,fontFamily:SY,fontWeight:800,fontSize:20}}>{v}</div>
+              <div style={{fontSize:11,color:SB}}>{l}</div>
+            </div>
+          ))}
+        </div>
+        <div style={{display:"flex",gap:6,marginBottom:14,overflowX:"auto",paddingBottom:4}}>
+          {[["all","Todos"],["done","Completados"],["ok","Confirmados"],["pending","Pendientes"]].map(([v,l]) => (
+            <button key={v} onClick={()=>setF(v)} style={{padding:"5px 14px",cursor:"pointer",borderRadius:20,whiteSpace:"nowrap",fontSize:12,fontWeight:700,fontFamily:SY,background:f===v?"rgba(249,115,22,.14)":SF,border:f===v?`1px solid ${OR}`:`1px solid ${BD}`,color:f===v?OR:SB,flexShrink:0}}>{l}</button>
+          ))}
+        </div>
+        {list.length === 0 ? <Empty icon="📋" title="Nada aquí" sub="No hay servicios con este filtro"/> :
+          list.map(b => (
+            <div key={b.id} onClick={()=>onView(b)} style={card({cursor:"pointer"})}>
+              <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start"}}>
+                <div style={{flex:1,minWidth:0}}>
+                  <div style={{fontFamily:SY,fontWeight:700,fontSize:15,color:TX,marginBottom:3}}>{getSvc(b.sid).icon} {getSvc(b.sid).name}</div>
+                  <div style={{fontSize:12,color:SB}}>{getTaller(b.tid)?.name}</div>
+                  <div style={{fontSize:11,color:MT,marginTop:3}}>{b.date}{b.km&&` · ${b.km.toLocaleString()} km`}</div>
+                </div>
+                <div style={{textAlign:"right",flexShrink:0,marginLeft:10}}>
+                  <StatusBadge status={b.status}/>
+                  {b.paid && <div style={{color:OR,fontWeight:700,fontSize:15,marginTop:5}}>{COP(b.paid)}</div>}
+                  {b.stars ? <div style={{marginTop:4}}><Stars n={b.stars}/></div> : b.status==="done" && (
+                    <button onClick={e=>{e.stopPropagation();onRate&&onRate(b);}} style={{...pill("rgba(245,158,11,.14)",YL,{border:`1px solid rgba(245,158,11,.3)`,cursor:"pointer",marginTop:5,display:"inline-block"})}}>⭐ Calificar</button>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  );
+}
+
+// ─── MOTO APP (MOTOCICLISTA) ──────────────────────────
+function MotoApp({user, onLogout, toast}) {
+  const [tab,     setTab    ] = useState("home");
+  const [screen,  setScreen ] = useState(null);
+  const [sp,      setSp     ] = useState({});  // screen params
+  const [moto,    setMotoSt ] = useState({brand:"Honda",model:"CB190R",year:"2023",plate:"KGF456",km:8750,color:"Rojo",nextSvc:11000});
+  const [bks,     setBks    ] = useState(INIT_HIST);
+  const [reviews, setReviews] = useState(INIT_REVIEWS);
+  const [rateBk,  setRateBk ] = useState(null);
+
+  const go   = (sc, p={}) => { setScreen(sc); setSp(p); };
+  const back = ()           => { setScreen(null); setSp({}); };
+  const nav  = (to, p={})  => {
+    if (["taller","booking","bk_detail"].includes(to)) { go(to, p); }
+    else { back(); setTab(to); }
+  };
+
+  const addBk = b => {
+    setBks(prev => [...prev, {id:"h"+(prev.length+1), ...b}]);
+    toast("¡Reserva confirmada! El taller te contactará pronto.", "ok");
+  };
+  const addReview = (tid, rev) => {
+    setReviews(prev => ({...prev, [tid]: [rev, ...(prev[tid]||[])]}));
+    toast("¡Reseña publicada! Gracias.", "ok");
+  };
+  const submitRating = (bk, stars, comment) => {
+    setBks(prev => prev.map(b => b.id===bk.id ? {...b, stars, notes:comment||b.notes} : b));
+    setRateBk(null);
+    toast("¡Gracias por calificar!", "ok");
+  };
+  const setMoto = m => { setMotoSt(m); back(); toast("¡Moto registrada!", "ok"); };
+
+  const TABS = [["home","🏠","Inicio"],["search","🔍","Buscar"],["moto","🏍️","Mi Moto"],["history","📋","Historial"]];
+
+  // Full-screen overlays
+  if (screen === "taller") return (
+    <div style={{background:BG,minHeight:"100vh"}}>
+      <TallerDetail t={sp.t} onBack={back} onBook={(t,sid)=>go("booking",{t,sid})} reviews={reviews} onAddReview={addReview} userName={user.name}/>
+      {rateBk && <RatingModal bk={rateBk} onSubmit={(s,c)=>submitRating(rateBk,s,c)} onClose={()=>setRateBk(null)}/>}
+    </div>
+  );
+  if (screen === "booking") return (
+    <div style={{background:BG,minHeight:"100vh"}}>
+      <BookingScreen taller={sp.t} svcId={sp.sid} onBack={()=>go("taller",{t:sp.t})} onDone={bk=>{addBk(bk);back();}} toast={toast}/>
+    </div>
+  );
+  if (screen === "bk_detail") return (
+    <div style={{background:BG,minHeight:"100vh"}}>
+      <BookingDetail bk={sp.bk} onBack={back} onRate={setRateBk}/>
+      {rateBk && <RatingModal bk={rateBk} onSubmit={(s,c)=>submitRating(rateBk,s,c)} onClose={()=>setRateBk(null)}/>}
+    </div>
+  );
+
+  return (
+    <div style={{background:BG,minHeight:"100vh",display:"flex",flexDirection:"column"}}>
+      {tab==="home"    && <HomeScreen    user={user} moto={moto} bookings={bks} navigate={nav}/>}
+      {tab==="search"  && <SearchScreen  onSelect={t=>go("taller",{t})}/>}
+      {tab==="moto"    && <MotoScreen    moto={moto} setMoto={setMoto} goSearch={()=>{back();setTab("search");}} history={bks}/>}
+      {tab==="history" && <HistoryScreen history={bks} onView={bk=>go("bk_detail",{bk})} onRate={setRateBk}/>}
+      <Tabbar tabs={TABS} active={tab} onTab={t=>{back();setTab(t);}} onLogout={onLogout}/>
+      {rateBk && <RatingModal bk={rateBk} onSubmit={(s,c)=>submitRating(rateBk,s,c)} onClose={()=>setRateBk(null)}/>}
+    </div>
+  );
+}
+
+// ─── TALLER APP ──────────────────────────────────────
+function TallerApp({user, onLogout, toast}) {
+  const [tab,       setTab      ] = useState("dash");
+  const [reqs,      setReqs     ] = useState(INIT_REQS);
+  const [sel,       setSel      ] = useState(null);
+  const [quoteVal,  setQuoteVal ] = useState("");
+  const [cart,      setCart     ] = useState([]);
+  const [ordered,   setOrdered  ] = useState(false);
+
+  const upd     = (id,d) => setReqs(r => r.map(q => q.id===id ? {...q,...d} : q));
+  const pending = reqs.filter(r=>r.status==="pending");
+  const active  = reqs.filter(r=>["confirmed","quoted","active"].includes(r.status));
+  const done    = reqs.filter(r=>r.status==="done");
+  const cartTotal = cart.reduce((s,p)=>s+p.price,0);
+
+  // Request detail
+  if (sel) {
+    const r = sel;
+    return (
+      <div style={{background:BG,minHeight:"100vh",display:"flex",flexDirection:"column",animation:"up .22s ease"}}>
+        <Hdr title="Solicitud de servicio" back={()=>{setSel(null);setQuoteVal("");}} right={<StatusBadge status={r.status}/>}/>
+        <div style={{flex:1,overflowY:"auto",padding:"16px 16px 32px"}}>
+          <div style={card()}>
+            <div style={{display:"flex",gap:12,alignItems:"center",marginBottom:14}}>
+              <Avatar name={r.name}/>
+              <div>
+                <div style={{fontFamily:SY,fontWeight:700,fontSize:17,color:TX}}>{r.name}</div>
+                <div style={{fontSize:12,color:SB}}>{r.moto}</div>
+              </div>
+            </div>
+            <Divider/>
+            {[["Servicio",`${getSvc(r.sid).icon} ${getSvc(r.sid).name}`],["Fecha",`${r.date} · ${r.time}`],["Teléfono",r.phone],r.quote&&["Cotización",COP(r.quote)]].filter(Boolean).map(([k,v]) => (
+              <div key={k} style={{display:"flex",justifyContent:"space-between",marginBottom:10}}>
+                <span style={{fontSize:13,color:SB}}>{k}</span>
+                <span style={{fontSize:13,color:TX,fontWeight:600}}>{v}</span>
+              </div>
+            ))}
+          </div>
+          {r.status==="pending" && (
+            <div style={card()}>
+              <div style={{fontSize:11,color:MT,fontWeight:700,letterSpacing:1,textTransform:"uppercase",marginBottom:10}}>Enviar cotización</div>
+              <input value={quoteVal} onChange={e=>setQuoteVal(e.target.value)} type="number" placeholder="Valor total COP (ej: 85000)" style={{...inp(),marginBottom:12}}/>
+              <div style={{display:"flex",gap:8}}>
+                <button onClick={()=>{if(!quoteVal){toast("Ingresa un valor","err");return;}upd(r.id,{status:"quoted",quote:parseInt(quoteVal)});toast("Cotización enviada","ok");setSel(null);}} style={btn({flex:2,padding:"11px"})}>📤 Enviar cotización</button>
+                <button onClick={()=>{upd(r.id,{status:"confirmed"});toast("Aceptado","ok");setSel(null);}} style={btnO({flex:1,padding:"11px"})}>Aceptar</button>
+              </div>
+            </div>
+          )}
+          {r.status==="confirmed" && <button onClick={()=>{upd(r.id,{status:"active"});toast("Servicio iniciado","ok");setSel(null);}} style={btn({background:"#1D4ED8"})}>⚙️ Iniciar servicio</button>}
+          {r.status==="active"    && <button onClick={()=>{upd(r.id,{status:"done"  });toast("Servicio completado","ok");setSel(null);}} style={btn({background:GN})}>✅ Marcar completado</button>}
+          <a href={`tel:${r.phone}`} style={{...btnO({display:"block",textDecoration:"none",textAlign:"center",marginTop:12})}}>📞 Llamar al cliente</a>
+        </div>
+      </div>
+    );
+  }
+
+  const ReqRow = ({r}) => (
+    <div style={{...card({cursor:"pointer",borderColor:r.status==="pending"?"rgba(249,115,22,.3)":BD}),animation:"up .2s ease"}} onClick={()=>setSel(r)}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:r.status==="pending"?10:0}}>
+        <div>
+          <div style={{fontFamily:SY,fontWeight:700,fontSize:15,color:TX,marginBottom:2}}>{r.name}</div>
+          <div style={{fontSize:12,color:SB}}>{r.moto}</div>
+          <div style={{fontSize:13,color:OR,marginTop:4}}>{getSvc(r.sid).icon} {getSvc(r.sid).name}</div>
+          <div style={{fontSize:11,color:MT,marginTop:3}}>📅 {r.date} · {r.time}</div>
+        </div>
+        <div style={{textAlign:"right"}}>
+          <StatusBadge status={r.status}/>
+          {r.quote && <div style={{color:OR,fontWeight:700,fontSize:14,marginTop:6}}>{COP(r.quote)}</div>}
+        </div>
+      </div>
+      {r.status==="pending" && (
+        <div style={{display:"flex",gap:8}} onClick={e=>e.stopPropagation()}>
+          <button onClick={()=>{upd(r.id,{status:"confirmed"});toast("Aceptado","ok");}} style={btn({flex:1,padding:"9px",fontSize:13})}>✓ Aceptar</button>
+          <button onClick={()=>{upd(r.id,{status:"cancelled"});toast("Rechazado","err");}} style={btnG({flex:1,padding:"9px",fontSize:13})}>✗ Rechazar</button>
+        </div>
+      )}
+    </div>
+  );
+
+  const TABS = [["dash","🏠","Inicio"],["agenda","📅","Agenda"],["parts","🔩","Repuestos"],["metrics","📊","Métricas"]];
+  return (
+    <div style={{background:BG,minHeight:"100vh",display:"flex",flexDirection:"column"}}>
+      <div style={{background:"rgba(8,8,16,.96)",backdropFilter:"blur(20px)",borderBottom:`1px solid ${BD}`,padding:"14px 16px",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+        <div>
+          <div style={{fontSize:10,color:MT,fontWeight:700,letterSpacing:1,textTransform:"uppercase",marginBottom:2}}>Panel de Taller</div>
+          <div style={{fontFamily:SY,fontWeight:700,fontSize:16,color:TX}}>{user.tallerName||"Mi Taller"}</div>
+        </div>
+        <div style={{display:"flex",gap:8,alignItems:"center"}}>
+          {pending.length>0 && <div style={{background:YL,color:"#000",borderRadius:"50%",width:22,height:22,display:"flex",alignItems:"center",justifyContent:"center",fontSize:12,fontWeight:800}}>{pending.length}</div>}
+          <button onClick={onLogout} style={btnG({padding:"7px 12px",fontSize:12})}>Salir ⏻</button>
+        </div>
+      </div>
+
+      {tab==="dash" && (
+        <div style={{flex:1,overflowY:"auto",paddingBottom:80,padding:"16px 16px 0",animation:"fade .2s ease"}}>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8,marginBottom:18}}>
+            {[[pending.length,"Nuevas",YL,"🔔"],[active.length,"Activas",BL,"⚙️"],[done.length,"Listas",GN,"✅"]].map(([v,l,c,ic]) => (
+              <div key={l} style={card({textAlign:"center",padding:"14px 8px",margin:0})}>
+                <div style={{fontSize:22,marginBottom:4}}>{ic}</div>
+                <div style={{color:c,fontFamily:SY,fontWeight:800,fontSize:26}}>{v}</div>
+                <div style={{fontSize:10,color:SB}}>{l}</div>
+              </div>
+            ))}
+          </div>
+          <div style={card({background:"rgba(249,115,22,.06)",border:"1px solid rgba(249,115,22,.2)",marginBottom:18})}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start"}}>
+              <div>
+                <div style={{fontSize:11,color:OR,fontWeight:700,letterSpacing:1,marginBottom:6}}>💰 INGRESOS HOY</div>
+                <div style={{fontFamily:SY,fontWeight:800,fontSize:28,color:OR}}>{COP(620000)}</div>
+                <div style={{fontSize:12,color:SB,marginTop:4}}>3 servicios · ⭐ 4.7 promedio</div>
+              </div>
+              <div style={{textAlign:"right"}}>
+                <div style={{fontSize:11,color:MT,marginBottom:4}}>Este mes</div>
+                <div style={{fontFamily:SY,fontWeight:700,fontSize:18,color:TX}}>{COP(4230000)}</div>
+              </div>
+            </div>
+          </div>
+          {pending.length>0 && <><div style={{fontSize:11,color:YL,fontWeight:700,letterSpacing:1,textTransform:"uppercase",marginBottom:10}}>🔔 NUEVAS</div>{pending.map(r=><ReqRow key={r.id} r={r}/>)}</>}
+          {active.length>0  && <><div style={{fontSize:11,color:BL,fontWeight:700,letterSpacing:1,textTransform:"uppercase",marginBottom:10,marginTop:8}}>⚙️ EN PROGRESO</div>{active.map(r=><ReqRow key={r.id} r={r}/>)}</>}
+          {pending.length===0 && active.length===0 && <Empty icon="✅" title="Todo al día" sub="No hay solicitudes pendientes"/>}
+        </div>
+      )}
+
+      {tab==="agenda" && (
+        <div style={{flex:1,overflowY:"auto",paddingBottom:80,padding:"16px 16px 0",animation:"fade .2s ease"}}>
+          <div style={{fontSize:11,color:MT,fontWeight:700,letterSpacing:1,textTransform:"uppercase",marginBottom:14}}>Agenda completa</div>
+          {reqs.filter(r=>r.status!=="cancelled").length===0 ? <Empty icon="📅" title="Agenda vacía" sub="No hay citas"/> :
+            reqs.filter(r=>r.status!=="cancelled").map(r=><ReqRow key={r.id} r={r}/>)
+          }
+        </div>
+      )}
+
+      {tab==="parts" && (
+        <div style={{flex:1,overflowY:"auto",paddingBottom:80,animation:"fade .2s ease"}}>
+          <div style={{padding:"16px 16px 0"}}>
+            {ordered ? (
+              <div style={card({background:"rgba(16,185,129,.08)",border:"1px solid rgba(16,185,129,.3)",marginBottom:14})}>
+                <div style={{color:GN,fontWeight:700,marginBottom:4}}>✅ Pedido enviado al distribuidor</div>
+                <div style={{fontSize:13,color:SB,marginBottom:10}}>Entrega estimada en 24-48 horas.</div>
+                <button onClick={()=>{setOrdered(false);setCart([]);}} style={btnG({fontSize:12})}>Nuevo pedido</button>
+              </div>
+            ) : (
+              <div style={card({background:"rgba(16,185,129,.05)",border:"1px solid rgba(16,185,129,.2)",marginBottom:14})}>
+                <div style={{color:GN,fontWeight:700,fontSize:13,marginBottom:4}}>✓ Distribuidor Oficial</div>
+                <div style={{fontSize:12,color:SB}}>Precios mayoristas · Repuestos originales</div>
+              </div>
+            )}
+            {PARTS.map(p => {
+              const inCart = cart.find(c=>c.id===p.id);
+              return (
+                <div key={p.id} style={card()}>
+                  <div style={{display:"flex",gap:12,alignItems:"flex-start"}}>
+                    <div style={{flex:1}}>
+                      {p.orig && <span style={{...pill("rgba(16,185,129,.12)",GN),marginBottom:6,display:"inline-block"}}>ORIGINAL</span>}
+                      <div style={{fontFamily:SY,fontWeight:700,fontSize:14,color:TX,marginBottom:2}}>{p.name}</div>
+                      <div style={{fontSize:11,color:SB,marginBottom:2}}>{p.brand} · {p.sku}</div>
+                      <div style={{fontSize:11,color:MT}}>Stock: {p.stock} uds</div>
+                    </div>
+                    <div style={{textAlign:"right",flexShrink:0}}>
+                      <div style={{color:OR,fontFamily:SY,fontWeight:700,fontSize:16,marginBottom:8}}>{COP(p.price)}</div>
+                      <button onClick={()=>inCart ? setCart(v=>v.filter(c=>c.id!==p.id)) : setCart(v=>[...v,p])} style={{...pill(inCart?"rgba(16,185,129,.2)":"rgba(249,115,22,.14)",inCart?GN:OR,{border:"none",cursor:"pointer",padding:"5px 12px",fontSize:12})}}>
+                        {inCart?"✓ En carrito":"+ Agregar"}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          {cart.length>0 && !ordered && (
+            <div style={{padding:"0 16px 20px"}}>
+              <div style={card({background:"rgba(249,115,22,.06)",border:"1px solid rgba(249,115,22,.25)"})}>
+                <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
+                  <div style={{fontFamily:SY,fontWeight:700,fontSize:15,color:TX}}>{cart.length} repuesto{cart.length>1?"s":""}</div>
+                  <div style={{color:OR,fontFamily:SY,fontWeight:800,fontSize:18}}>{COP(cartTotal)}</div>
+                </div>
+                {cart.map(p=><div key={p.id} style={{fontSize:12,color:SB,marginBottom:4}}>• {p.name}</div>)}
+                <button onClick={()=>{setOrdered(true);toast("Pedido enviado al distribuidor","ok");}} style={btn({marginTop:12})}>📦 Confirmar · {COP(cartTotal)}</button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab==="metrics" && (
+        <div style={{flex:1,overflowY:"auto",paddingBottom:80,padding:"16px 16px 0",animation:"fade .2s ease"}}>
+          <div style={card({background:"rgba(16,185,129,.05)",border:"1px solid rgba(16,185,129,.2)",marginBottom:14})}>
+            <div style={{fontSize:11,color:GN,fontWeight:700,letterSpacing:1,marginBottom:4}}>BADGE ACTUAL</div>
+            <div style={{display:"flex",gap:8,alignItems:"center"}}>
+              <CertBadge cert="certificado"/>
+              <div style={{fontSize:12,color:SB}}>Próximo nivel: ÉLITE en 53 servicios más</div>
+            </div>
+          </div>
+          {[["Servicios este mes","47","↑ 12%",GN],["Ingreso del mes",COP(4230000),"↑ 8%",OR],["Rating promedio","4.7 ⭐","↑ 0.2",YL],["Ticket promedio",COP(89000),"+5k",BL],["Retención","68%","↑ 3%",PU]].map(([l,v,t2,c]) => (
+            <div key={l} style={card({display:"flex",justifyContent:"space-between",alignItems:"center"})}>
+              <div>
+                <div style={{fontSize:12,color:SB}}>{l}</div>
+                <div style={{color:c,fontFamily:SY,fontWeight:800,fontSize:22}}>{v}</div>
+              </div>
+              <span style={pill("rgba(16,185,129,.1)",GN)}>{t2}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <Tabbar tabs={TABS} active={tab} onTab={setTab} onLogout={onLogout}/>
+    </div>
+  );
+}
+
+// ─── ADMIN APP ───────────────────────────────────────
+function AdminApp({onLogout, toast}) {
+  const [tab, setTab] = useState("dash");
+  const [wks, setWks] = useState([
+    {id:1,name:"Honda Motos Cúcuta",     status:"active",   cert:"elite",      svcs:345,rev:31050000,rating:4.7,city:"Cúcuta"},
+    {id:2,name:"Yamaha Meyer Motos",     status:"active",   cert:"elite",      svcs:412,rev:36680000,rating:4.8,city:"Cúcuta"},
+    {id:3,name:"MotoGarage Express",     status:"pending",  cert:null,         svcs:0,  rev:0,        rating:null,city:"Cúcuta"},
+    {id:4,name:"Taller Rápido Km0",      status:"suspended",cert:"verificado", svcs:23, rev:1870000,  rating:2.8,city:"Bucaramanga"},
+    {id:5,name:"Auteco Mobility Cúcuta", status:"active",   cert:"certificado",svcs:221,rev:18900000, rating:4.6,city:"Cúcuta"},
+  ]);
+  const certify = (id,c) => { setWks(w=>w.map(x=>x.id===id?{...x,status:"active",cert:c}:x)); toast(`Taller certificado como ${c}`,"ok"); };
+  const suspend = id      => { setWks(w=>w.map(x=>x.id===id?{...x,status:"suspended"}:x)); toast("Taller suspendido","err"); };
+
+  const TABS = [["dash","📊","Dashboard"],["reports","📈","Reportes"],["users","👥","Usuarios"]];
+  return (
+    <div style={{background:BG,minHeight:"100vh",display:"flex",flexDirection:"column"}}>
+      <div style={{background:"rgba(8,8,16,.96)",backdropFilter:"blur(20px)",borderBottom:`1px solid ${BD}`,padding:"14px 16px",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+        <div>
+          <div style={{fontSize:10,color:MT,fontWeight:700,letterSpacing:1,textTransform:"uppercase",marginBottom:2}}>Panel Administrador</div>
+          <div style={{fontFamily:SY,fontWeight:700,fontSize:16,color:TX}}>MotoService Admin</div>
+        </div>
+        <button onClick={onLogout} style={btnG({padding:"7px 12px",fontSize:12})}>Salir ⏻</button>
+      </div>
+
+      {tab==="dash" && (
+        <div style={{flex:1,overflowY:"auto",paddingBottom:80,padding:"16px 16px 0",animation:"fade .2s ease"}}>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:18}}>
+            {[["Talleres activos","8","🏪",GN],["Servicios/mes","623","🔧",OR],["Ingresos/mes",COP(56070000),"💰",YL],["Usuarios","1.847","👥",BL]].map(([l,v,ic,c]) => (
+              <div key={l} style={card({padding:"16px 14px",margin:0})}>
+                <div style={{fontSize:24,marginBottom:6}}>{ic}</div>
+                <div style={{color:c,fontFamily:SY,fontWeight:800,fontSize:22}}>{v}</div>
+                <div style={{fontSize:11,color:SB}}>{l}</div>
+              </div>
+            ))}
+          </div>
+          <div style={{fontSize:11,color:MT,fontWeight:700,letterSpacing:1,textTransform:"uppercase",marginBottom:12}}>Red de talleres</div>
+          {wks.map(w => (
+            <div key={w.id} style={card()}>
+              <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:w.status==="pending"?12:0}}>
+                <div style={{flex:1}}>
+                  <div style={{display:"flex",gap:6,marginBottom:6,flexWrap:"wrap"}}>
+                    {w.cert && <CertBadge cert={w.cert}/>}
+                    <span style={pill(w.status==="active"?"rgba(16,185,129,.15)":w.status==="pending"?"rgba(245,158,11,.15)":"rgba(239,68,68,.15)",w.status==="active"?GN:w.status==="pending"?YL:RD)}>
+                      {w.status==="active"?"ACTIVO":w.status==="pending"?"PENDIENTE":"SUSPENDIDO"}
+                    </span>
+                  </div>
+                  <div style={{fontFamily:SY,fontWeight:700,fontSize:15,color:TX,marginBottom:2}}>{w.name}</div>
+                  <div style={{fontSize:12,color:SB}}>{w.city} · {w.svcs} servicios</div>
+                  {w.rev>0 && <div style={{color:OR,fontWeight:700,fontSize:13,marginTop:3}}>{COP(w.rev)}</div>}
+                  {w.rating && <Stars n={w.rating}/>}
+                </div>
+                {w.status==="active" && <button onClick={()=>suspend(w.id)} style={btnG({padding:"5px 10px",fontSize:11})}>Suspender</button>}
+              </div>
+              {w.status==="pending" && (
+                <div style={{display:"flex",gap:6}}>
+                  <button onClick={()=>certify(w.id,"verificado")}  style={btnG({flex:1,padding:"8px",fontSize:11})}>Verificado</button>
+                  <button onClick={()=>certify(w.id,"certificado")} style={btnO({flex:1,padding:"8px",fontSize:11})}>Certificado</button>
+                  <button onClick={()=>certify(w.id,"elite")}       style={btn({flex:1,padding:"8px",fontSize:11,background:"#7C3AED"})}>Élite ⭐</button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab==="reports" && (
+        <div style={{flex:1,overflowY:"auto",paddingBottom:80,padding:"16px 16px 0",animation:"fade .2s ease"}}>
+          <div style={card({background:"rgba(168,85,247,.08)",border:"1px solid rgba(168,85,247,.3)",marginBottom:18})}>
+            <div style={{fontSize:11,color:PU,fontWeight:700,letterSpacing:1,marginBottom:8}}>NPS PLATAFORMA</div>
+            <div style={{fontFamily:SY,fontWeight:800,fontSize:48,color:PU}}>58</div>
+            <div style={{fontSize:12,color:SB}}>Promotores netos · Objetivo Q2: 65</div>
+          </div>
+          {[["Servicio top","Cambio de aceite (34%)"],["Taller mejor rating","Yamaha Meyer (4.8)"],["Ciudad líder","Cúcuta (67%)"],["Ticket promedio",COP(89000)],["Repuestos/mes","847 unidades"],["Comisiones",COP(5600000)],["Retención D30","62%"],["Talleres en riesgo","1 (rating < 3.5)"]].map(([k,v]) => (
+            <div key={k} style={card({display:"flex",justifyContent:"space-between",alignItems:"center"})}>
+              <span style={{fontSize:13,color:SB}}>{k}</span>
+              <span style={{color:OR,fontWeight:700,fontSize:14}}>{v}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab==="users" && (
+        <div style={{flex:1,overflowY:"auto",paddingBottom:80,padding:"16px 16px 0",animation:"fade .2s ease"}}>
+          <div style={{fontSize:11,color:MT,fontWeight:700,letterSpacing:1,textTransform:"uppercase",marginBottom:12}}>Base de usuarios</div>
+          {[{name:"Alejandro Durán",phone:"315 123 4567",moto:"Honda CB190R",svcs:3,last:"5 Mar",active:true},{name:"María González",phone:"316 234 5678",moto:"Yamaha FZ 25",svcs:1,last:"28 Feb",active:true},{name:"Carlos Pérez",phone:"317 345 6789",moto:"Bajaj NS200",svcs:5,last:"1 Mar",active:true},{name:"Andrea Torres",phone:"318 456 7890",moto:"AKT NKD 125",svcs:0,last:"—",active:false}].map((u,i) => (
+            <div key={i} style={card()}>
+              <div style={{display:"flex",gap:12,alignItems:"center"}}>
+                <Avatar name={u.name}/>
+                <div style={{flex:1}}>
+                  <div style={{fontFamily:SY,fontWeight:700,fontSize:14,color:TX,marginBottom:2}}>{u.name}</div>
+                  <div style={{fontSize:12,color:SB}}>📞 {u.phone} · 🏍️ {u.moto}</div>
+                  <div style={{fontSize:11,color:MT,marginTop:2}}>{u.svcs} servicios · Último: {u.last}</div>
+                </div>
+                <span style={pill(u.active?"rgba(16,185,129,.14)":"rgba(71,85,105,.2)",u.active?GN:MT)}>{u.active?"Activo":"Inactivo"}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <Tabbar tabs={TABS} active={tab} onTab={setTab} onLogout={onLogout}/>
+    </div>
+  );
+}
+
+// ─── AUTH SCREEN ─────────────────────────────────────
+function AuthScreen({onLogin}) {
+  const [role,  setRole ] = useState("motociclista");
+  const [phone, setPhone] = useState("");
+  const [name,  setName ] = useState("");
+  const [otp,   setOtp  ] = useState(["","","",""]);
+  const [step,  setStep ] = useState("form");
+  const [busy,  setBusy ] = useState(false);
+
+  // Individual refs — never in an array literal
+  const r0 = useRef(null);
+  const r1 = useRef(null);
+  const r2 = useRef(null);
+  const r3 = useRef(null);
+  const refs = [r0, r1, r2, r3];
+
+  const DEMOS = {
+    motociclista:{name:"Alejandro Durán", phone:"3151234567",role:"motociclista"},
+    taller:      {name:"Mecánico García", phone:"3162345678",role:"taller",tallerName:"Honda Motos Cúcuta"},
+    admin:       {name:"Admin",           phone:"3173456789",role:"admin"},
+  };
+
+  const handleOtp = (i, v) => {
+    const next = [...otp];
+    next[i] = v.slice(-1);
+    setOtp(next);
+    if (v && i < 3 && refs[i+1].current) refs[i+1].current.focus();
+    if (!v && i > 0 && refs[i-1].current) refs[i-1].current.focus();
+  };
+
+  const verify = () => {
+    if (otp.join("").length === 4) {
+      setBusy(true);
+      setTimeout(() => onLogin({name:name||"Usuario",phone,role:"motociclista"}), 900);
+    }
+  };
+
+  return (
+    <div style={{background:"linear-gradient(170deg,#0d0d20,#080810)",minHeight:"100vh",padding:"0 24px",display:"flex",flexDirection:"column",justifyContent:"center",position:"relative"}}>
+      <div style={{position:"absolute",top:0,left:0,right:0,height:"40vh",background:"radial-gradient(ellipse at 50% -10%,rgba(249,115,22,.14),transparent 60%)",pointerEvents:"none"}}/>
+      {/* Logo */}
+      <div style={{textAlign:"center",marginBottom:36,paddingTop:32}}>
+        <div style={{fontSize:56,marginBottom:10}}>🏍️</div>
+        <div style={{fontFamily:SY,fontWeight:800,fontSize:42,color:OR,letterSpacing:2,lineHeight:1}}>MOTO<br/>SERVICE</div>
+        <div style={{fontSize:11,color:SB,letterSpacing:4,marginTop:10}}>COLOMBIA · RED CERTIFICADA</div>
+      </div>
+      {/* Demo */}
+      <div style={{background:"rgba(139,92,246,.08)",border:"1px solid rgba(139,92,246,.25)",borderRadius:18,padding:20,marginBottom:22}}>
+        <div style={{color:"#C4B5FD",fontWeight:700,fontSize:12,letterSpacing:1,marginBottom:12}}>⚡ DEMO RÁPIDO</div>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8,marginBottom:14}}>
+          {["motociclista","taller","admin"].map(r => (
+            <button key={r} onClick={()=>setRole(r)} style={{background:role===r?"rgba(249,115,22,.14)":SF,border:role===r?`1.5px solid ${OR}`:`1px solid ${BD}`,color:role===r?OR:SB,borderRadius:12,padding:"10px 4px",cursor:"pointer",fontSize:11,fontWeight:700,fontFamily:SY,textAlign:"center",transition:"all .15s"}}>
+              <div style={{fontSize:20,marginBottom:3}}>{r==="motociclista"?"🏍️":r==="taller"?"🔧":"⚙️"}</div>
+              {r==="motociclista"?"Motero":r==="taller"?"Taller":"Admin"}
+            </button>
+          ))}
+        </div>
+        <button onClick={()=>onLogin(DEMOS[role])} style={btn()}>
+          Entrar como {role==="motociclista"?"Motociclista":role==="taller"?"Taller Afiliado":"Administrador"} →
+        </button>
+      </div>
+      <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:20}}>
+        <div style={{flex:1,height:1,background:BD}}/>
+        <span style={{fontSize:11,color:SB}}>o regístrate con tu celular</span>
+        <div style={{flex:1,height:1,background:BD}}/>
+      </div>
+      {step === "form" ? (
+        <>
+          <div style={{fontSize:11,color:MT,fontWeight:700,letterSpacing:1,textTransform:"uppercase",marginBottom:8}}>Celular</div>
+          <div style={{display:"flex",gap:10,marginBottom:14}}>
+            <div style={{...inp({width:52,padding:"12px 8px",textAlign:"center",flexShrink:0,color:SB})}}>🇨🇴</div>
+            <input value={phone} onChange={e=>setPhone(e.target.value.replace(/\D/g,""))} placeholder="3xx xxx xxxx" maxLength={10} style={{...inp(),flex:1}}/>
+          </div>
+          <div style={{fontSize:11,color:MT,fontWeight:700,letterSpacing:1,textTransform:"uppercase",marginBottom:8}}>Nombre completo</div>
+          <input value={name} onChange={e=>setName(e.target.value)} placeholder="Tu nombre" style={{...inp(),marginBottom:20}}/>
+          <button onClick={()=>{if(phone.length>=10)setStep("otp");}} style={{...btn(),opacity:phone.length>=10?1:.4}}>Enviar código SMS →</button>
+        </>
+      ) : (
+        <>
+          <div style={{background:"rgba(16,185,129,.08)",border:"1px solid rgba(16,185,129,.3)",borderRadius:14,padding:14,textAlign:"center",marginBottom:20}}>
+            <div style={{color:GN,fontWeight:700,marginBottom:4}}>✓ Código enviado a +57 {phone}</div>
+            <div style={{fontSize:11,color:OR}}>Demo: ingresa cualquier 4 dígitos</div>
+          </div>
+          <div style={{fontSize:11,color:MT,fontWeight:700,letterSpacing:1,textTransform:"uppercase",marginBottom:12,textAlign:"center"}}>Código de verificación</div>
+          <div style={{display:"flex",gap:10,justifyContent:"center",marginBottom:20}}>
+            {[0,1,2,3].map(i => (
+              <input key={i} ref={refs[i]} maxLength={1} inputMode="numeric"
+                style={{...inp({width:58,height:58,textAlign:"center",fontSize:26,fontWeight:700,padding:0,borderColor:otp[i]?OR:BD})}}
+                value={otp[i]} onChange={e=>handleOtp(i,e.target.value)}/>
+            ))}
+          </div>
+          <button onClick={verify} style={{...btn({marginBottom:12}),opacity:otp.join("").length===4?1:.4}}>
+            {busy ? "Verificando..." : "Verificar y entrar →"}
+          </button>
+          <button onClick={()=>{setStep("form");setOtp(["","","",""]);}} style={btnG({width:"100%"})}>← Cambiar número</button>
+        </>
+      )}
+      <div style={{height:40}}/>
+    </div>
+  );
+}
+
+// ─── ROOT ────────────────────────────────────────────
+function App() {
+  const [user,   setUser  ] = useState(null);
+  const [toasts, setToasts] = useState([]);
+
+  const toast = (msg, type="info") => {
+    const id = Date.now();
+    setToasts(prev => [...prev, {id, msg, type}]);
+    setTimeout(() => setToasts(prev => prev.filter(t=>t.id!==id)), 3000);
+  };
+
+  return (
+    <div style={{background:BG,minHeight:"100vh"}}>
+      <Toast list={toasts}/>
+      {!user                         && <AuthScreen  onLogin={setUser}/>}
+      {user?.role==="motociclista"   && <MotoApp   user={user} onLogout={()=>setUser(null)} toast={toast}/>}
+      {user?.role==="taller"         && <TallerApp  user={user} onLogout={()=>setUser(null)} toast={toast}/>}
+      {user?.role==="admin"          && <AdminApp            onLogout={()=>setUser(null)} toast={toast}/>}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
